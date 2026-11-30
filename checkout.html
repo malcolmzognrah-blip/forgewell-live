@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <!-- Affiliate links (?ref=CODE) on any page: stored before anything else runs. -->
 <script src="/js/ref-capture.js?v=20261117-1"></script>
+<script src="/js/track.js?v=20261130-1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Forgewell — Checkout</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -1573,9 +1574,22 @@ function loadCoupons() {
     .catch(function() {});
 }
 
+// Activity tab (/js/track.js): the tab's tracking session id goes along on
+// the checkout POSTs as X-FW-Session, so the backend can tie the order to
+// this session's funnel. fwSessionId() returns null under Global Privacy
+// Control, and then no header is sent.
+function withActivitySession(headers) {
+  try {
+    var sid = window.fwSessionId ? window.fwSessionId() : null;
+    if (sid) headers['X-FW-Session'] = sid;
+  } catch (e) {}
+  return headers;
+}
+
 if (cart.length === 0) {
   window.location.href = '/cart.html';
 } else {
+  if (window.fwTrack) window.fwTrack('checkout_start', { items: cart.reduce(function(n, i) { return n + (Number(i.qty) || 0); }, 0) });
   const emailInput = document.getElementById('checkout-email-input');
   const emailError = document.getElementById('checkout-email-error');
   const shipFields = {
@@ -2556,7 +2570,7 @@ if (cart.length === 0) {
       try {
         const res = await fetch('/api/checkout/quickbooks-charge', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: withActivitySession({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             orderId: orderId,
             card: {
@@ -2715,7 +2729,7 @@ if (cart.length === 0) {
         // storeCreditCents to that customer's real balance and this order's
         // total, and only deduct what it actually applied.
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: withActivitySession({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           items: cart.map(i => ({ productId: i.productId, qty: i.qty })),
           customerEmail: email,

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <!-- Affiliate links (?ref=CODE) on any page: stored before anything else runs. -->
 <script src="/js/ref-capture.js?v=20261117-1"></script>
+<script src="/js/track.js?v=20261130-1" data-wait-for-auth></script>
 <!-- Account creation is now mandatory to browse (see index.html's landing
      flow) -- this hides the real page and bounces straight to the landing
      page's sign-in step for anyone without a session, so a direct/bookmarked
@@ -1334,6 +1335,8 @@ function addToCart(productId) {
     cart.push({ productId: product.id, name: product.name, price: (product.effectivePrice != null ? product.effectivePrice : product.price), qty: 1 });
   }
   saveCart();
+  // Activity tab (/js/track.js): one event per unit added.
+  if (window.fwTrack) window.fwTrack('add_to_cart', { product_id: product.id, qty: 1 });
 }
 
 // Visual confirmation that an Add to Cart click landed, shown directly on

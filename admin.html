@@ -54,7 +54,7 @@ body{ background:var(--bg); color:#1a1a1a; font-family:-apple-system,BlinkMacSys
 .date-range-inputs input{ padding:9px 12px; border:1.5px solid var(--line); border-radius:6px; font-size:0.85rem; width:150px; }
 .date-range-filter button{ padding:9px 16px; background:var(--navy); color:#fff; border:none; border-radius:6px; font-weight:700; cursor:pointer; font-size:0.85rem; }
 
-.admin-tabs{ display:flex; gap:4px; margin-bottom:20px; border-bottom:1.5px solid var(--line); }
+.admin-tabs{ display:flex; flex-wrap:wrap; gap:4px; margin-bottom:20px; border-bottom:1.5px solid var(--line); }  /* wraps: 16 tabs no longer fit one row at 1280px */
 .admin-tab{ padding:10px 16px; background:none; border:none; border-bottom:2px solid transparent; margin-bottom:-1.5px; font-size:0.85rem; font-weight:700; color:var(--gray); cursor:pointer; }
 .admin-tab.active{ color:var(--navy); border-bottom-color:var(--navy); }
 .admin-view{ display:none; }
@@ -427,6 +427,61 @@ table.products-table td{ padding:10px; border-bottom:1px solid var(--line); vert
   .admin-tabs, .costs-subtabs{ flex-wrap:wrap; }
   .costs-btn-secondary{ margin-left:0; }
 }
+/* Activity tab (site activity tracking -- backend routes/adminActivity.js).
+   Series colors: categorical slots 1-2 (blue, orange), validated against
+   this page's white surface (CVD and contrast checks pass). Text always
+   wears the ink colors, never a series color. */
+.act-range{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; }
+.act-range-btn{ padding:6px 12px; border:1px solid var(--line); background:#fff; border-radius:6px; font-size:0.8rem; font-weight:700; color:var(--gray); cursor:pointer; }
+.act-range-btn.active{ background:var(--navy); border-color:var(--navy); color:#fff; }
+.act-range-custom{ display:none; align-items:center; gap:6px; font-size:0.8rem; color:var(--gray); }
+.act-range-custom.open{ display:flex; flex-wrap:wrap; }
+.act-range-custom input{ padding:5px 8px; border:1px solid var(--line); border-radius:6px; font-size:0.8rem; }
+.act-note{ font-size:0.78rem; color:var(--gray); margin:0 0 12px; }
+.act-kpis{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:18px; }
+.act-kpi{ border:1px solid var(--line); border-radius:8px; padding:12px 14px; background:#fff; }
+.act-kpi-label{ font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--gray); }
+.act-kpi-value{ font-size:1.5rem; font-weight:800; color:#0b0b0b; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
+.act-kpi-change{ font-size:0.74rem; color:var(--gray); }
+.act-kpi-change .act-arrow{ font-weight:800; }
+.act-kpi-change.up .act-arrow{ color:#1F7A34; }
+.act-kpi-change.down .act-arrow{ color:#c0392b; }
+.act-card{ border:1px solid var(--line); border-radius:8px; padding:14px 16px; background:#fff; margin-bottom:16px; }
+.act-card h3{ margin:0 0 4px; font-size:0.92rem; color:#0b0b0b; }
+.act-card .act-sub{ font-size:0.75rem; color:var(--gray); margin:0 0 8px; }
+.act-legend{ display:flex; gap:14px; font-size:0.76rem; color:#52514e; margin:0 0 6px; }
+.act-legend span{ display:inline-flex; align-items:center; gap:6px; }
+.act-swatch{ display:inline-block; width:12px; height:3px; border-radius:2px; }
+.act-chart{ position:relative; width:100%; }
+.act-chart svg{ display:block; overflow:visible; }
+.act-chart text{ font-size:11px; fill:#6b6b6b; font-family:inherit; }
+.act-chart text.act-direct{ fill:#52514e; font-weight:700; }
+.act-tip{ position:absolute; pointer-events:none; background:#fff; border:1px solid var(--line); border-radius:6px; box-shadow:0 4px 14px rgba(0,0,0,.12); padding:8px 10px; font-size:0.76rem; color:#0b0b0b; white-space:nowrap; z-index:5; display:none; }
+.act-tip b{ display:block; margin-bottom:4px; }
+.act-tip div{ display:flex; align-items:center; gap:6px; color:#52514e; }
+.act-tip div em{ font-style:normal; color:#0b0b0b; font-weight:700; margin-left:auto; padding-left:12px; font-variant-numeric:tabular-nums; }
+.act-card details{ margin-top:8px; font-size:0.78rem; }
+.act-card details summary{ cursor:pointer; color:var(--navy); font-weight:700; }
+.act-funnel-row{ display:grid; grid-template-columns:150px 1fr 150px; gap:10px; align-items:center; margin:6px 0; font-size:0.8rem; }
+.act-funnel-label{ color:#0b0b0b; font-weight:700; }
+.act-funnel-track{ background:#F2F2EF; border-radius:4px; height:22px; position:relative; }
+.act-funnel-bar{ background:#2a78d6; height:100%; border-radius:0 4px 4px 0; min-width:2px; }
+.act-funnel-val{ color:#52514e; font-variant-numeric:tabular-nums; }
+.act-funnel-val small{ display:block; color:var(--gray); }
+.act-grid2{ display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px; }
+.act-grid2 .act-card{ margin-bottom:0; }
+table.act-table{ width:100%; border-collapse:collapse; font-size:0.8rem; }
+table.act-table th{ text-align:left; padding:7px 8px; background:var(--panel); border-bottom:2px solid var(--line); color:var(--navy-dark); white-space:nowrap; }
+table.act-table td{ padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+table.act-table td.num, table.act-table th.num{ text-align:right; font-variant-numeric:tabular-nums; }
+.act-empty{ color:var(--gray); font-size:0.8rem; padding:6px 0; }
+.act-path{ word-break:break-all; }
+.act-live-top{ display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-bottom:12px; }
+.act-live-top .act-kpi{ min-width:180px; }
+.act-pill{ display:inline-block; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:700; background:var(--panel); border:1px solid var(--line); color:#0b0b0b; white-space:nowrap; }
+@media (max-width: 700px) {
+  .act-funnel-row{ grid-template-columns:1fr; gap:4px; }
+}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -567,6 +622,7 @@ table.products-table td{ padding:10px; border-bottom:1px solid var(--line); vert
     <button type="button" class="admin-tab" id="tab-jobs">Jobs</button>
     <button type="button" class="admin-tab" id="tab-livechat">Live Chat</button>
     <button type="button" class="admin-tab" id="tab-affiliate">Affiliate</button>
+    <button type="button" class="admin-tab" id="tab-activity">Activity</button>
   </div>
 
   <div class="admin-view active" id="view-orders">
@@ -1915,6 +1971,76 @@ table.products-table td{ padding:10px; border-bottom:1px solid var(--line); vert
       <div id="costs-order-result" hidden></div>
     </div>
   </div>
+  <!-- Activity: site activity tracking (/js/track.js + backend routes/adminActivity.js). -->
+  <div class="admin-view costs-panel" id="view-activity">
+    <div class="content-subtabs costs-subtabs" id="activity-subtabs">
+      <button type="button" class="content-subtab active" data-sub="overview">Overview</button>
+      <button type="button" class="content-subtab" data-sub="traffic">Traffic</button>
+      <button type="button" class="content-subtab" data-sub="products">Products</button>
+      <button type="button" class="content-subtab" data-sub="live">Live Feed</button>
+    </div>
+    <div class="act-range" id="act-range">
+      <button type="button" class="act-range-btn" data-range="today">Today</button>
+      <button type="button" class="act-range-btn active" data-range="7d">7 days</button>
+      <button type="button" class="act-range-btn" data-range="30d">30 days</button>
+      <button type="button" class="act-range-btn" data-range="custom">Custom</button>
+      <span class="act-range-custom" id="act-range-custom">
+        <input type="date" id="act-from" aria-label="From"> to <input type="date" id="act-to" aria-label="To">
+        <button type="button" class="costs-btn-secondary" id="act-apply">Apply</button>
+      </span>
+    </div>
+    <div class="costs-status" id="act-status"></div>
+    <div class="admin-sub active" id="activity-sub-overview">
+      <div class="act-kpis" id="act-kpis"></div>
+      <div class="act-card">
+        <h3>Visitors and page views</h3>
+        <p class="act-sub" id="act-traffic-sub"></p>
+        <div class="act-legend"><span><i class="act-swatch" style="background:#2a78d6"></i>Visitors</span><span><i class="act-swatch" style="background:#eb6834"></i>Page views</span></div>
+        <div class="act-chart" id="act-traffic-chart"></div>
+        <details><summary>Show as table</summary><div class="costs-table-wrap" id="act-traffic-table"></div></details>
+      </div>
+      <div class="act-card">
+        <h3>Orders</h3>
+        <p class="act-sub">Orders created, any status except cancelled.</p>
+        <div class="act-chart" id="act-orders-chart"></div>
+        <details><summary>Show as table</summary><div class="costs-table-wrap" id="act-orders-table"></div></details>
+      </div>
+      <div class="act-card">
+        <h3>Funnel</h3>
+        <p class="act-sub">Browser sessions (one per tab) that reached each step or a later one. Visitors with Global Privacy Control on aren't counted.</p>
+        <div id="act-funnel"></div>
+      </div>
+    </div>
+    <div class="admin-sub" id="activity-sub-traffic">
+      <p class="act-note" id="act-traffic-note"></p>
+      <div class="act-grid2">
+        <div class="act-card"><h3>Top pages</h3><div id="act-top-pages"></div></div>
+        <div class="act-card"><h3>Referrers</h3><p class="act-sub">Other sites visitors arrived from (host only).</p><div id="act-top-referrers"></div></div>
+        <div class="act-card"><h3>UTM campaigns</h3><div id="act-top-campaigns"></div></div>
+        <div class="act-card"><h3>Devices</h3><div id="act-top-devices"></div></div>
+        <div class="act-card"><h3>Searches</h3><p class="act-sub" id="act-search-sub"></p><div id="act-top-searches"></div></div>
+      </div>
+    </div>
+    <div class="admin-sub" id="activity-sub-products">
+      <p class="act-note" id="act-products-note"></p>
+      <div class="act-card">
+        <h3>Viewed vs added to cart vs purchased</h3>
+        <p class="act-sub">Added to cart counts units. Paid orders and units sold come from orders paid in the range. View-to-purchase = paid orders containing the product / its product views.</p>
+        <div class="costs-table-wrap" id="act-products-table"></div>
+      </div>
+    </div>
+    <div class="admin-sub" id="activity-sub-live">
+      <div class="act-live-top">
+        <div class="act-kpi"><div class="act-kpi-label">Active now</div><div class="act-kpi-value" id="act-active-now">–</div><div class="act-kpi-change">visitors in the last 5 minutes</div></div>
+        <p class="act-note" id="act-live-updated" style="margin:0"></p>
+      </div>
+      <div class="act-card">
+        <h3>Latest 100 events</h3>
+        <p class="act-sub">Refreshes every 30 seconds while this view is open.</p>
+        <div class="costs-table-wrap" id="act-feed"></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Version-pinned to match the server's exact installed socket.io
@@ -2829,10 +2955,10 @@ function showLogin() {
 // -- Promotions -- was added) -- deactivates every tab/view, then
 // activates just the requested pair.
 function showAdminTab(tabId, viewId) {
-  ['tab-orders', 'tab-payments', 'tab-coas', 'tab-promo', 'tab-inbox', 'tab-products', 'tab-content', 'tab-outbox', 'tab-emails', 'tab-coupons', 'tab-credit', 'tab-audit', 'tab-jobs', 'tab-livechat', 'tab-affiliate'].forEach(function(id) {
+  ['tab-orders', 'tab-payments', 'tab-coas', 'tab-promo', 'tab-inbox', 'tab-products', 'tab-content', 'tab-outbox', 'tab-emails', 'tab-coupons', 'tab-credit', 'tab-audit', 'tab-jobs', 'tab-livechat', 'tab-affiliate', 'tab-activity'].forEach(function(id) {
     document.getElementById(id).classList.remove('active');
   });
-  ['view-orders', 'view-payments', 'view-coas', 'view-promo', 'view-inbox', 'view-products', 'view-content', 'view-outbox', 'view-emails', 'view-coupons', 'view-credit', 'view-audit', 'view-jobs', 'view-livechat', 'view-affiliate'].forEach(function(id) {
+  ['view-orders', 'view-payments', 'view-coas', 'view-promo', 'view-inbox', 'view-products', 'view-content', 'view-outbox', 'view-emails', 'view-coupons', 'view-credit', 'view-audit', 'view-jobs', 'view-livechat', 'view-affiliate', 'view-activity'].forEach(function(id) {
     document.getElementById(id).classList.remove('active');
   });
   document.getElementById(tabId).classList.add('active');
@@ -3373,6 +3499,7 @@ var JOB_DEFINITIONS = [
   { name: 'processAbandonedCarts', label: 'Abandoned Cart Reminders', description: 'Queues one reminder for a signed-in customer whose cart has sat untouched for a few hours (skipped once a cart is more than 7 days old).' },
   { name: 'processInventory', label: 'Inventory', description: 'Releases expired checkout reservations every tick; queues the daily inventory alerts email when there is something in it.' },
   { name: 'processCarrierTrackingChecks', label: 'Carrier Tracking Check', description: 'Checks UPS/FedEx for shipped orders and auto-marks them delivered once confirmed.' },
+  { name: 'processActivityRollup', label: 'Activity Rollup', description: 'Rolls each completed day (America/Chicago) of site activity into the daily summary, catching up any missed days, then deletes raw activity events older than the retention window (ACTIVITY_RETENTION_DAYS, default 90) -- only for days already rolled up.' },
   { name: 'processJobRunsCleanup', label: 'Job Runs Cleanup', description: 'Deletes job_runs rows older than the retention window (default 7 days) -- once per day, gated by its own last successful run in this same table.' },
 ];
 
@@ -7538,6 +7665,429 @@ document.querySelectorAll('#products-subtabs .content-subtab').forEach(function(
 });
 document.getElementById('tab-affiliate').addEventListener('click', showAffiliateTab);
 
+// ============================================================
+// Activity tab -- site activity tracking. Data: backend
+// routes/adminActivity.js (/api/admin/activity/*); events come from the
+// storefront's /js/track.js and from the server's own signup/login/order
+// paths. Days are America/Chicago (the API's timeZone). Charts are plain
+// inline SVG (no chart library): one measure per chart, so orders get
+// their own chart rather than a second y-axis.
+// ============================================================
+var ACT_COLORS = { visitors: '#2a78d6', pageViews: '#eb6834', orders: '#2a78d6' };
+var activityActiveSub = 'overview';
+var activityRange = { range: '7d', from: '', to: '' };
+var activityLoadToken = 0;
+var activityFeedTimer = null;
+var activityLastSeries = null;   // re-rendered on resize
+var activitySocketRef = null;
+
+function actQuery() {
+  var q = 'range=' + encodeURIComponent(activityRange.range);
+  if (activityRange.range === 'custom') q += '&from=' + encodeURIComponent(activityRange.from) + '&to=' + encodeURIComponent(activityRange.to);
+  return q;
+}
+function actNum(n) { return n == null ? '–' : Number(n).toLocaleString('en-US'); }
+function actMoney(n) { return n == null ? '–' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function actPct(n, digits) { return n == null ? '–' : Number(n).toFixed(digits == null ? 1 : digits) + '%'; }
+function actDayLabel(d) {
+  var p = String(d).split('-');
+  if (p.length !== 3) return d;
+  return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+function actPrevLabel(r) {
+  if (!r) return 'previous period';
+  if (r.range === 'today') return 'yesterday (full day)';
+  return 'previous ' + r.days + ' days';
+}
+function actSetStatus(msg, kind) {
+  var el = document.getElementById('act-status');
+  el.textContent = msg || '';
+  el.className = 'costs-status' + (kind ? ' ' + kind : '');
+}
+function actRawNote(elId, data) {
+  var el = document.getElementById(elId);
+  if (!el) return;
+  el.textContent = data && data.rawComplete === false
+    ? 'Detailed events are kept for a limited time; these lists only cover ' + actDayLabel(data.rawFrom) + ' onward.'
+    : '';
+}
+
+// ---- KPI cards
+function renderActivityKpis(data) {
+  var m = data.metrics;
+  var prev = actPrevLabel(data.range);
+  var cards = [
+    ['Visitors', actNum(m.visitors.value), m.visitors, 'Unique per day, summed'],
+    ['Page views', actNum(m.pageViews.value), m.pageViews],
+    ['Orders', actNum(m.orders.value), m.orders],
+    ['Paid orders', actNum(m.paidOrders.value), m.paidOrders],
+    ['Revenue', actMoney(m.revenue.value), m.revenue],
+    ['Conversion', actPct(m.conversionRate.value, 2), m.conversionRate, 'Paid orders / visitors'],
+  ];
+  document.getElementById('act-kpis').innerHTML = cards.map(function(c) {
+    var ch = c[2].changePct;
+    var cls = '', txt;
+    if (ch == null) txt = 'No comparison (' + prev + ' had none)';
+    else if (ch === 0) txt = 'No change vs ' + prev;
+    else {
+      cls = ch > 0 ? 'up' : 'down';
+      txt = '<span class="act-arrow">' + (ch > 0 ? '▲' : '▼') + '</span> ' + Math.abs(ch).toFixed(1) + '% vs ' + escapeHtml(prev);
+    }
+    return '<div class="act-kpi"' + (c[3] ? ' title="' + escapeHtml(c[3]) + '"' : '') + '>' +
+      '<div class="act-kpi-label">' + escapeHtml(c[0]) + '</div>' +
+      '<div class="act-kpi-value">' + escapeHtml(c[1]) + '</div>' +
+      '<div class="act-kpi-change ' + cls + '">' + (ch == null || ch === 0 ? escapeHtml(txt) : txt) + '</div></div>';
+  }).join('');
+}
+
+// ---- charts
+function actNiceScale(max) {
+  if (!(max > 0)) return { max: 4, step: 1 };
+  var raw = max / 4;
+  var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  var norm = raw / mag;
+  var step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+  step = Math.max(1, step);
+  return { max: Math.ceil(max / step) * step, step: step };
+}
+function actXLabelIndexes(n, maxLabels) {
+  var every = Math.max(1, Math.ceil(n / maxLabels));
+  var out = [];
+  for (var i = 0; i < n; i += every) out.push(i);
+  return out;
+}
+function actTooltip(host, html, px, py) {
+  var tip = host.querySelector('.act-tip');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'act-tip'; host.appendChild(tip); }
+  if (html == null) { tip.style.display = 'none'; return; }
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  var w = tip.offsetWidth, hw = host.clientWidth;
+  var left = px + 14;
+  if (left + w > hw) left = Math.max(0, px - w - 14);
+  tip.style.left = left + 'px';
+  tip.style.top = Math.max(0, py - 10) + 'px';
+}
+function actTipRow(color, name, value) {
+  return '<div><i class="act-swatch" style="background:' + color + '"></i>' + escapeHtml(name) + '<em>' + escapeHtml(value) + '</em></div>';
+}
+
+// Line chart: series = [{ name, color, values }], one shared y-scale (same unit).
+function actLineChart(host, labels, series) {
+  var W = Math.max(280, host.clientWidth), H = 220;
+  var m = { l: 44, r: 84, t: 10, b: 26 };
+  var iw = W - m.l - m.r, ih = H - m.t - m.b, n = labels.length;
+  var max = 0;
+  series.forEach(function(s) { s.values.forEach(function(v) { if (v > max) max = v; }); });
+  var sc = actNiceScale(max);
+  function x(i) { return m.l + (n <= 1 ? iw / 2 : i * iw / (n - 1)); }
+  function y(v) { return m.t + ih - (v / sc.max) * ih; }
+  var svg = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="' + escapeHtml(series.map(function(s) { return s.name; }).join(' and ')) + ' over time">';
+  for (var t = 0; t <= sc.max + 1e-9; t += sc.step) {
+    svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="' + (t === 0 ? '#D6D6D2' : '#EEEEEB') + '" stroke-width="1"/>';
+    svg += '<text x="' + (m.l - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + actNum(t) + '</text>';
+  }
+  actXLabelIndexes(n, Math.max(2, Math.floor(iw / 70))).forEach(function(i) {
+    svg += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + escapeHtml(labels[i].short) + '</text>';
+  });
+  series.forEach(function(s) {
+    var d = s.values.map(function(v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); }).join('');
+    svg += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    if (n === 1) svg += '<circle cx="' + x(0) + '" cy="' + y(s.values[0]) + '" r="4" fill="' + s.color + '" stroke="#fff" stroke-width="2"/>';
+  });
+  // Direct labels at the line ends, nudged apart when they'd collide.
+  var ends = series.map(function(s) { return { name: s.name, y: y(s.values[n - 1] || 0) }; }).sort(function(a, b) { return a.y - b.y; });
+  for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 13) ends[k].y = ends[k - 1].y + 13;
+  ends.forEach(function(e) { svg += '<text class="act-direct" x="' + (x(n - 1) + 8) + '" y="' + (e.y + 4) + '">' + escapeHtml(e.name) + '</text>'; });
+  svg += '<line class="act-cross" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ih) + '" stroke="#9a9a96" stroke-width="1" visibility="hidden"/>';
+  series.forEach(function(s, si) { svg += '<circle class="act-dot" data-s="' + si + '" r="4.5" fill="' + s.color + '" stroke="#fff" stroke-width="2" visibility="hidden"/>'; });
+  svg += '<rect class="act-hit" x="' + m.l + '" y="0" width="' + iw + '" height="' + H + '" fill="transparent"/></svg>';
+  host.innerHTML = svg;
+
+  var hit = host.querySelector('.act-hit'), cross = host.querySelector('.act-cross');
+  var dots = host.querySelectorAll('.act-dot');
+  function move(ev) {
+    var rect = host.getBoundingClientRect();
+    var px = ev.clientX - rect.left;
+    var i = n <= 1 ? 0 : Math.round((px - m.l) / (iw / (n - 1)));
+    i = Math.max(0, Math.min(n - 1, i));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    dots.forEach(function(dot) {
+      var s = series[+dot.getAttribute('data-s')];
+      dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(s.values[i])); dot.setAttribute('visibility', 'visible');
+    });
+    actTooltip(host, '<b>' + escapeHtml(labels[i].long) + '</b>' + series.map(function(s) { return actTipRow(s.color, s.name, actNum(s.values[i])); }).join(''), x(i), ev.clientY - rect.top);
+  }
+  function leave() {
+    cross.setAttribute('visibility', 'hidden');
+    dots.forEach(function(dot) { dot.setAttribute('visibility', 'hidden'); });
+    actTooltip(host, null);
+  }
+  hit.addEventListener('pointermove', move);
+  hit.addEventListener('pointerdown', move);
+  hit.addEventListener('pointerleave', leave);
+}
+
+// Bar chart, one series.
+function actBarChart(host, labels, name, color, values) {
+  var W = Math.max(280, host.clientWidth), H = 170;
+  var m = { l: 44, r: 16, t: 10, b: 26 };
+  var iw = W - m.l - m.r, ih = H - m.t - m.b, n = labels.length;
+  var sc = actNiceScale(Math.max.apply(null, values.concat([0])));
+  var band = iw / Math.max(1, n);
+  var bw = Math.max(2, Math.min(40, band - Math.max(2, band * 0.3)));
+  function y(v) { return m.t + ih - (v / sc.max) * ih; }
+  var svg = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="' + escapeHtml(name) + ' over time">';
+  for (var t = 0; t <= sc.max + 1e-9; t += sc.step) {
+    svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="' + (t === 0 ? '#D6D6D2' : '#EEEEEB') + '" stroke-width="1"/>';
+    svg += '<text x="' + (m.l - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + actNum(t) + '</text>';
+  }
+  actXLabelIndexes(n, Math.max(2, Math.floor(iw / 70))).forEach(function(i) {
+    svg += '<text x="' + (m.l + band * (i + 0.5)) + '" y="' + (H - 6) + '" text-anchor="middle">' + escapeHtml(labels[i].short) + '</text>';
+  });
+  values.forEach(function(v, i) {
+    if (!v) return;
+    var x0 = m.l + band * i + (band - bw) / 2, top = y(v), h = m.t + ih - top, r = Math.min(4, bw / 2, h);
+    // Rounded data end (top), square at the baseline.
+    svg += '<path d="M' + x0 + ',' + (m.t + ih) + 'V' + (top + r) + 'Q' + x0 + ',' + top + ' ' + (x0 + r) + ',' + top + 'H' + (x0 + bw - r) + 'Q' + (x0 + bw) + ',' + top + ' ' + (x0 + bw) + ',' + (top + r) + 'V' + (m.t + ih) + 'Z" fill="' + color + '"/>';
+  });
+  for (var j = 0; j < n; j++) svg += '<rect class="act-hit" data-i="' + j + '" x="' + (m.l + band * j) + '" y="' + m.t + '" width="' + band + '" height="' + ih + '" fill="transparent"/>';
+  host.innerHTML = svg + '</svg>';
+  host.querySelectorAll('.act-hit').forEach(function(r) {
+    function show(ev) {
+      var i = +r.getAttribute('data-i'), rect = host.getBoundingClientRect();
+      actTooltip(host, '<b>' + escapeHtml(labels[i].long) + '</b>' + actTipRow(color, name, actNum(values[i])), m.l + band * (i + 0.5), ev.clientY - rect.top);
+    }
+    r.addEventListener('pointermove', show);
+    r.addEventListener('pointerdown', show);
+    r.addEventListener('pointerleave', function() { actTooltip(host, null); });
+  });
+}
+
+function renderActivityCharts() {
+  var d = activityLastSeries;
+  if (!d) return;
+  var labels = d.points.map(function(p) {
+    return d.granularity === 'hour' ? { short: p.label, long: p.label } : { short: actDayLabel(p.label), long: actDayLabel(p.label) + ', ' + p.label.slice(0, 4) };
+  });
+  actLineChart(document.getElementById('act-traffic-chart'), labels, [
+    { name: 'Visitors', color: ACT_COLORS.visitors, values: d.points.map(function(p) { return p.visitors; }) },
+    { name: 'Page views', color: ACT_COLORS.pageViews, values: d.points.map(function(p) { return p.pageViews; }) },
+  ]);
+  actBarChart(document.getElementById('act-orders-chart'), labels, 'Orders', ACT_COLORS.orders, d.points.map(function(p) { return p.orders; }));
+}
+
+function renderActivityTimeseries(d) {
+  activityLastSeries = d;
+  document.getElementById('act-traffic-sub').textContent = d.granularity === 'hour'
+    ? 'By hour (' + d.timeZone + '). Visitors are unique within each hour.'
+    : 'By day (' + d.timeZone + '). Visitors are unique within each day.';
+  renderActivityCharts();
+  var head = d.granularity === 'hour' ? 'Hour' : 'Day';
+  var rows = d.points.map(function(p) { return '<tr><td>' + escapeHtml(p.label) + '</td><td class="num">' + actNum(p.visitors) + '</td><td class="num">' + actNum(p.pageViews) + '</td></tr>'; }).join('');
+  document.getElementById('act-traffic-table').innerHTML = '<table class="act-table"><thead><tr><th>' + head + '</th><th class="num">Visitors</th><th class="num">Page views</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  var orows = d.points.map(function(p) { return '<tr><td>' + escapeHtml(p.label) + '</td><td class="num">' + actNum(p.orders) + '</td></tr>'; }).join('');
+  document.getElementById('act-orders-table').innerHTML = '<table class="act-table"><thead><tr><th>' + head + '</th><th class="num">Orders</th></tr></thead><tbody>' + orows + '</tbody></table>';
+}
+
+function renderActivityFunnel(d) {
+  var steps = d.steps, first = steps[0].sessions;
+  if (!first && !steps.some(function(s) { return s.sessions; })) {
+    document.getElementById('act-funnel').innerHTML = '<div class="act-empty">No tracked sessions in this range yet.</div>';
+    return;
+  }
+  var base = Math.max.apply(null, steps.map(function(s) { return s.sessions; }).concat([1]));
+  document.getElementById('act-funnel').innerHTML = steps.map(function(s, i) {
+    var w = Math.round((s.sessions / base) * 1000) / 10;
+    var detail = i === 0 ? 'sessions' : (s.dropOffPct == null ? '' : s.dropOffPct + '% drop-off from previous');
+    return '<div class="act-funnel-row"><div class="act-funnel-label">' + escapeHtml(s.label) + '</div>' +
+      '<div class="act-funnel-track" title="' + escapeHtml(actNum(s.sessions) + ' sessions') + '"><div class="act-funnel-bar" style="width:' + w + '%"></div></div>' +
+      '<div class="act-funnel-val">' + actNum(s.sessions) + (s.pctOfFirst != null && i > 0 ? ' (' + s.pctOfFirst + '%)' : '') + '<small>' + escapeHtml(detail) + '</small></div></div>';
+  }).join('') + (d.rawComplete === false ? '<p class="act-note">Only covers ' + escapeHtml(actDayLabel(d.rawFrom)) + ' onward (detailed events are kept for a limited time).</p>' : '');
+}
+
+function actTable(headers, rows, emptyText) {
+  if (!rows.length) return '<div class="act-empty">' + escapeHtml(emptyText || 'Nothing in this range.') + '</div>';
+  return '<div class="costs-table-wrap"><table class="act-table"><thead><tr>' + headers.map(function(h) {
+    return '<th' + (h.num ? ' class="num"' : '') + '>' + escapeHtml(h.label) + '</th>';
+  }).join('') + '</tr></thead><tbody>' + rows.map(function(r) {
+    return '<tr>' + r.map(function(c, i) { return '<td' + (headers[i].num ? ' class="num"' : '') + '>' + c + '</td>'; }).join('') + '</tr>';
+  }).join('') + '</tbody></table></div>';
+}
+function actProductName(p) {
+  var name = p.name || p.productId || '(unknown)';
+  return escapeHtml(name + (p.dosage ? ' ' + p.dosage : '') + (p.packSize && p.packSize > 1 ? ' × ' + p.packSize : ''));
+}
+
+function renderActivityTop(d) {
+  actRawNote('act-traffic-note', d);
+  document.getElementById('act-top-pages').innerHTML = actTable(
+    [{ label: 'Page' }, { label: 'Views', num: true }, { label: 'Visitors', num: true }],
+    d.pages.map(function(p) { return ['<span class="act-path">' + escapeHtml(p.path) + '</span>', actNum(p.views), actNum(p.visitors)]; })
+  );
+  document.getElementById('act-top-referrers').innerHTML = actTable(
+    [{ label: 'Site' }, { label: 'Visits', num: true }, { label: 'Visitors', num: true }],
+    d.referrers.map(function(r) { return [escapeHtml(r.host), actNum(r.visits), actNum(r.visitors)]; }),
+    'No visits from other sites in this range.'
+  );
+  document.getElementById('act-top-campaigns').innerHTML = actTable(
+    [{ label: 'Source' }, { label: 'Medium' }, { label: 'Campaign' }, { label: 'Visits', num: true }],
+    d.campaigns.map(function(c) { return [escapeHtml(c.source || '–'), escapeHtml(c.medium || '–'), escapeHtml(c.campaign || '–'), actNum(c.visits)]; }),
+    'No visits with utm_ tags in this range.'
+  );
+  var totalViews = d.devices.reduce(function(s, x) { return s + x.pageViews; }, 0);
+  document.getElementById('act-top-devices').innerHTML = actTable(
+    [{ label: 'Device' }, { label: 'Visitors', num: true }, { label: 'Page views', num: true }, { label: 'Share of views', num: true }],
+    d.devices.map(function(x) {
+      var name = x.device.charAt(0).toUpperCase() + x.device.slice(1);
+      return [escapeHtml(name), actNum(x.visitors), actNum(x.pageViews), totalViews ? actPct(x.pageViews / totalViews * 100) : '–'];
+    })
+  );
+  document.getElementById('act-search-sub').textContent = d.searchesRedacted
+    ? d.searchesRedacted + ' search' + (d.searchesRedacted === 1 ? '' : 'es') + ' not shown: they looked like an email address or phone number.'
+    : 'Header, footer and shop search box. Terms that look like an email address or phone number are never stored.';
+  document.getElementById('act-top-searches').innerHTML = actTable(
+    [{ label: 'Search' }, { label: 'Times', num: true }],
+    d.searches.map(function(s) { return [escapeHtml(s.q), actNum(s.searches)]; })
+  );
+}
+
+function renderActivityProducts(d) {
+  actRawNote('act-products-note', d);
+  document.getElementById('act-products-table').innerHTML = actTable(
+    [{ label: 'Product' }, { label: 'Views', num: true }, { label: 'Added to cart', num: true }, { label: 'Paid orders', num: true }, { label: 'Units sold', num: true }, { label: 'View → purchase', num: true }],
+    d.products.map(function(p) {
+      return [actProductName(p), actNum(p.views), actNum(p.addedToCart), actNum(p.paidOrders), actNum(p.unitsSold), actPct(p.viewToPurchasePct)];
+    })
+  );
+}
+
+var ACT_EVENT_LABELS = {
+  page_view: 'Page view', product_view: 'Product view', add_to_cart: 'Add to cart', checkout_start: 'Checkout started',
+  search: 'Search', signup: 'Sign up', login: 'Log in', order_placed: 'Order placed', order_paid: 'Order paid',
+};
+function renderActivityFeed(d) {
+  document.getElementById('act-active-now').textContent = actNum(d.activeNow);
+  document.getElementById('act-live-updated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US');
+  document.getElementById('act-feed').innerHTML = actTable(
+    [{ label: 'Time (Chicago)' }, { label: 'Event' }, { label: 'Detail' }, { label: 'Who' }, { label: 'Device' }],
+    d.events.map(function(e) {
+      var when = new Date(e.occurredAt).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+      var bits = [];
+      if (e.product) bits.push(actProductName({ name: e.product.name, productId: e.product.id, dosage: e.product.dosage }));
+      if (e.type === 'search') bits.push(e.search ? '“' + escapeHtml(e.search) + '”' : '<em>(hidden)</em>');
+      if (e.orderNumber) bits.push(escapeHtml(e.orderNumber));
+      if (e.totalCents != null) bits.push(escapeHtml(actMoney(e.totalCents / 100)));
+      if (e.method) bits.push(escapeHtml(e.method === 'google' ? 'via Google' : 'email + password'));
+      if (e.path && !e.product) bits.push('<span class="act-path">' + escapeHtml(e.path) + '</span>');
+      if (e.referrerHost) bits.push('from ' + escapeHtml(e.referrerHost));
+      if (e.utmCampaign || e.utmSource) bits.push('utm: ' + escapeHtml([e.utmSource, e.utmCampaign].filter(Boolean).join(' / ')));
+      var who = e.customer ? escapeHtml(e.customer.name || e.customer.email) + (e.customer.name ? '<br><small>' + escapeHtml(e.customer.email) + '</small>' : '') : 'Guest';
+      return [escapeHtml(when), '<span class="act-pill">' + escapeHtml(ACT_EVENT_LABELS[e.type] || e.type) + '</span>', bits.join(' · '), who, escapeHtml(e.device || '–')];
+    }),
+    'No events yet.'
+  );
+}
+
+function loadActivitySub(name) {
+  var token = ++activityLoadToken;
+  var q = actQuery();
+  var fresh = function(fn) { return function(d) { if (token === activityLoadToken) fn(d); }; };
+  actSetStatus('Loading…');
+  var reqs;
+  if (name === 'overview') {
+    reqs = [
+      costsApi('GET', '/activity/summary?' + q).then(fresh(renderActivityKpis)),
+      costsApi('GET', '/activity/timeseries?' + q).then(fresh(renderActivityTimeseries)),
+      costsApi('GET', '/activity/funnel?' + q).then(fresh(renderActivityFunnel)),
+    ];
+  } else if (name === 'traffic') {
+    reqs = [costsApi('GET', '/activity/top?' + q).then(fresh(renderActivityTop))];
+  } else if (name === 'products') {
+    reqs = [costsApi('GET', '/activity/products?' + q).then(fresh(renderActivityProducts))];
+  } else {
+    reqs = [costsApi('GET', '/activity/feed').then(fresh(renderActivityFeed))];
+  }
+  Promise.all(reqs)
+    .then(function() { if (token === activityLoadToken) actSetStatus(''); })
+    .catch(function(err) { if (token === activityLoadToken && !err.loggedOut) actSetStatus(err.message, 'error'); });
+}
+
+// Live feed: refresh every 30 s while it's the visible view; "Active now"
+// also arrives over the /admin socket (activity:activeNow) in between.
+function actStopFeedTimer() { if (activityFeedTimer) { clearInterval(activityFeedTimer); activityFeedTimer = null; } }
+function actFeedVisible() {
+  return document.getElementById('view-activity').classList.contains('active') && activityActiveSub === 'live' && !document.hidden;
+}
+function actStartFeedTimer() {
+  actStopFeedTimer();
+  activityFeedTimer = setInterval(function() {
+    if (!actFeedVisible()) { actStopFeedTimer(); return; }
+    loadActivitySub('live');
+  }, 30000);
+}
+function actWireSocket() {
+  if (typeof chatSocket === 'undefined' || !chatSocket || activitySocketRef === chatSocket) return;
+  activitySocketRef = chatSocket;
+  chatSocket.on('activity:activeNow', function(msg) {
+    if (!msg || typeof msg.count !== 'number') return;
+    document.getElementById('act-active-now').textContent = actNum(msg.count);
+  });
+}
+
+function showActivitySub(name) {
+  activityActiveSub = name;
+  setActiveSub('activity', name);
+  // The live feed has no date range.
+  document.getElementById('act-range').style.display = name === 'live' ? 'none' : '';
+  actWireSocket();
+  loadActivitySub(name);
+  if (name === 'live') actStartFeedTimer(); else actStopFeedTimer();
+}
+function showActivityTab(sub) {
+  showAdminTab('tab-activity', 'view-activity');
+  showActivitySub(typeof sub === 'string' ? sub : activityActiveSub);
+}
+
+(function wireActivityTab() {
+  document.getElementById('tab-activity').addEventListener('click', showActivityTab);
+  document.querySelectorAll('#activity-subtabs .content-subtab').forEach(function(b) {
+    b.addEventListener('click', function() { showActivitySub(b.getAttribute('data-sub')); });
+  });
+  var custom = document.getElementById('act-range-custom');
+  document.querySelectorAll('#act-range .act-range-btn').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var range = b.getAttribute('data-range');
+      document.querySelectorAll('#act-range .act-range-btn').forEach(function(x) { x.classList.toggle('active', x === b); });
+      custom.classList.toggle('open', range === 'custom');
+      if (range === 'custom') {
+        var to = document.getElementById('act-to'), from = document.getElementById('act-from');
+        if (!to.value) to.value = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+        if (!from.value) { var d = new Date(to.value + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 13); from.value = d.toISOString().slice(0, 10); }
+        return;   // waits for Apply
+      }
+      activityRange = { range: range, from: '', to: '' };
+      loadActivitySub(activityActiveSub);
+    });
+  });
+  document.getElementById('act-apply').addEventListener('click', function() {
+    var from = document.getElementById('act-from').value, to = document.getElementById('act-to').value;
+    if (!from || !to) { actSetStatus('Pick both dates.', 'error'); return; }
+    activityRange = { range: 'custom', from: from, to: to };
+    loadActivitySub(activityActiveSub);
+  });
+  var resizeTimer = null;
+  window.addEventListener('resize', function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function() {
+      if (document.getElementById('view-activity').classList.contains('active') && activityActiveSub === 'overview') renderActivityCharts();
+    }, 150);
+  });
+  document.addEventListener('visibilitychange', function() {
+    if (actFeedVisible()) { loadActivitySub('live'); actStartFeedTimer(); }
+  });
+})();
+
 // admin.html#hash links (also used by the QuickBooks reconnect redirect
 // and emails: #quickbooks). Links from before the Affiliate
 // reorganisation are redirected to where those screens live now.
@@ -7559,6 +8109,11 @@ var ADMIN_HASH_ROUTES = {
   'affiliate-applications': function() { showAffiliateTab('applications'); },
   'affiliate-review': function() { showAffiliateTab('review'); },
   'affiliate-order-costs': function() { showAffiliateTab('order'); },
+  activity: function() { showActivityTab('overview'); },
+  'activity-overview': function() { showActivityTab('overview'); },
+  'activity-traffic': function() { showActivityTab('traffic'); },
+  'activity-products': function() { showActivityTab('products'); },
+  'activity-live': function() { showActivityTab('live'); },
   products: function() { showProductsTab('catalog'); },
   'products-catalog': function() { showProductsTab('catalog'); },
   'products-batches': function() { showProductsTab('batches'); },

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <!-- Affiliate links (?ref=CODE) on any page: stored before anything else runs. -->
 <script src="/js/ref-capture.js?v=20261117-1"></script>
+<script src="/js/track.js?v=20261130-1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Forgewell — About Us</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -624,6 +625,8 @@ function addToCart(productId) {
     cart.push({ productId: product.id, name: product.name, price: (product.effectivePrice != null ? product.effectivePrice : product.price), qty: 1 });
   }
   saveCart();
+  // Activity tab (/js/track.js): one event per unit added.
+  if (window.fwTrack) window.fwTrack('add_to_cart', { product_id: product.id, qty: 1 });
 }
 
 document.addEventListener('click', (e) => {

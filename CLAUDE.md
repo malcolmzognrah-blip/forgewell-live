@@ -151,6 +151,46 @@ that's before the login-gate script, so the code is stored before the gate's red
 ```
 **Any change to it must bump `?v=` on all 19 includes in the same commit.**
 
+### Site activity tracker — shared file, not inlined
+
+The fifth exception to the no-shared-JS rule. `/js/track.js` sends anonymous activity events to
+`POST /api/track` for admin.html's **Activity** tab. It's loaded in `<head>` right after
+`ref-capture.js`, on the same 19 storefront pages, so `window.fwTrack(type, metadata)` and
+`window.fwSessionId()` exist before any page script runs. `home.html`/`shop.html` add
+`data-wait-for-auth`, which holds the page_view until the login gate adds `gw-auth-ok`:
+```html
+<script src="/js/track.js?v=20261130-1"></script>
+```
+**Any change to it must bump `?v=` on all 19 includes in the same commit.**
+
+What it sends, and from where:
+- **page_view**: on load, and on a bfcache Back/Forward restore. Includes the referrer *host*, and only when it's another site.
+- **product_view**: `product.html`, right after `renderProduct()`. That's after the out-of-stock switch, so only the strength actually shown counts.
+- **add_to_cart**: one line at the end of `addToCart()` on the 13 pages that have it, one event per unit. A change there goes in all 13 copies, like the rest of the cart logic.
+- **checkout_start**: `checkout.html`, once per load.
+- **search**: a delegated listener inside track.js covers the header/footer catalog search and `shop.html`'s box, so `wireHeaderFooter()` has no tracking code.
+
+`checkout.html` also sends `fwSessionId()` as an `X-FW-Session` header on its two checkout POSTs
+(`withActivitySession()`), so the backend's order_placed event carries the session for the funnel.
+
+Privacy rules:
+- **No cookies.** The only thing stored is a random id in sessionStorage (`forgewell_activity_session`), scoped to one tab.
+- **Global Privacy Control:** with `navigator.globalPrivacyControl` on, nothing is sent and `fwSessionId()` returns null, so no header either.
+- **Server side** (backend `lib/activity.js`):
+  - No raw IP or user agent is stored, only a daily-salted hash and the device type.
+  - Bots, `/admin*` paths and requests carrying the admin cookie are dropped.
+  - Query strings are stripped except `utm_*`.
+  - Search terms that look like an email address or phone number are stored as null.
+- **Server-side events** (signup, login, order_placed, order_paid) are written by the backend itself and can't be sent from a browser.
+
+**pm2 must stay in fork mode with one instance.** The visitor-hash salt lives only in that
+process's memory and is replaced at midnight America/Chicago (`ACTIVITY_TZ`). In cluster mode,
+each process would have its own salt and count the same visitor more than once. Moving to cluster mode
+means moving the salt to a shared, non-persisted store first (for example Redis with
+persistence off for that key). Day boundaries everywhere (rollup, "today", charts) are
+`ACTIVITY_TZ`. The backend's job keeps raw events for `ACTIVITY_RETENTION_DAYS` (default 90),
+then only the daily rollup remains. See backend `activity-migration.sql`.
+
 ### Affiliate code (Refer & Earn)
 
 An approved affiliate has ONE code (`customers.referral_code`), used as the link (`/?ref=CODE`) or
