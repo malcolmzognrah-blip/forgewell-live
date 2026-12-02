@@ -1,0 +1,24 @@
+# robots.txt -- see CLAUDE.md "Search engines (robots, sitemap, head tags)".
+#
+# Pages render their content from the API in the browser, so the read-only
+# endpoints those pages need stay crawlable (Allow beats the shorter
+# Disallow: /api/). /api/auth/me in particular: home.html/shop.html only
+# send a visitor to the sign-in page on a real 401 from it and reveal the
+# page on any other failure, so a crawler must get the same 401 a signed-out
+# person gets -- never a robots-blocked fetch.
+
+User-agent: *
+Disallow: /admin
+Disallow: /account
+Disallow: /checkout
+Disallow: /cart.html
+Disallow: /orders.html
+Disallow: /order-confirmation.html
+Disallow: /reset-password.html
+Disallow: /api/
+Allow: /api/products
+Allow: /api/content/
+Allow: /api/lots/
+Allow: /api/auth/me
+
+Sitemap: https://forgewellpeptide.com/sitemap.xml

@@ -6,7 +6,17 @@
 <script src="/js/ref-capture.js?v=20261117-1"></script>
 <script src="/js/track.js?v=20261130-1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Forgewell — Research Use Only</title>
+<title>Forgewell Peptides — Research-Grade Peptides for Laboratory Use</title>
+<!-- Search engines and link previews (see CLAUDE.md "Search engines"). -->
+<meta name="description" content="Forgewell supplies research-grade peptides for laboratory research use only, with third-party testing, lot-level Certificates of Analysis and US shipping.">
+<link rel="canonical" href="https://forgewellpeptide.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Forgewell">
+<meta property="og:title" content="Forgewell Peptides — Research-Grade Peptides for Laboratory Use">
+<meta property="og:description" content="Forgewell supplies research-grade peptides for laboratory research use only, with third-party testing, lot-level Certificates of Analysis and US shipping.">
+<meta property="og:url" content="https://forgewellpeptide.com/">
+<meta property="og:image" content="https://forgewellpeptide.com/images/forgewell-logo-full.png">
+<meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="alternate icon" href="/favicon.png">
 <style>
@@ -38,6 +48,14 @@ body{ background:var(--bg); color:#1a1a1a; font-family:'Quicksand',sans-serif; f
 .gate-wordmark{ display:flex; flex-direction:column; align-items:center; gap:10px; margin-bottom:6px; }
 
 .gate-tagline{ color:var(--gray); font-size:0.85rem; margin:6px 0 28px; }
+/* Landing text above the consent/sign-in steps: what Forgewell is, for
+   visitors and search engines (this page is the site's "/"). */
+.landing-intro{ text-align:left; margin:-12px 0 24px; }
+.landing-intro h1{ color:var(--navy-dark); font-size:1.05rem; font-weight:700; line-height:1.35; margin:0 0 8px; text-align:center; }
+.landing-intro p{ color:#444; font-size:0.8rem; line-height:1.55; margin:0 0 8px; }
+.landing-links{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px; margin-top:10px; font-size:0.75rem; }
+.landing-links a{ color:var(--navy); font-weight:700; text-decoration:none; }
+.landing-links a:hover{ text-decoration:underline; }
 
 .gate-panel h2{
   color:var(--navy-dark); font-size:1.3rem; font-weight:700;
@@ -131,6 +149,20 @@ body{ background:var(--bg); color:#1a1a1a; font-family:'Quicksand',sans-serif; f
       </div>
       <p class="gate-tagline">Research-Grade Peptides. Zero Guesswork.</p>
 
+      <section class="landing-intro" aria-labelledby="landing-heading">
+        <h1 id="landing-heading">Research-grade peptides for laboratory research</h1>
+        <p>Forgewell supplies peptides and related research compounds for laboratory research. Every batch is third-party tested for purity and identity, and every vial carries a lot number and QR code that link to that lot's Certificate of Analysis.</p>
+        <p>All products are for research use only and are not for use in or on humans or animals. You must be 21 or older, and have an account, to browse the catalog and order.</p>
+        <nav class="landing-links" aria-label="About Forgewell">
+          <a href="/about-us.html">About us</a>
+          <a href="/why-us.html">Why Forgewell</a>
+          <a href="/coa.html">Certificates of Analysis</a>
+          <a href="/faqs.html">FAQs</a>
+          <a href="/shipping.html">Shipping</a>
+          <a href="/ruo-agreement.html">Research Use Only agreement</a>
+        </nav>
+      </section>
+
       <!-- Step 1: age / research-use consent -->
       <div id="gate-step-age" class="gate-step">
         <h2>Research use only</h2>
@@ -171,7 +203,8 @@ body{ background:var(--bg); color:#1a1a1a; font-family:'Quicksand',sans-serif; f
         <h2 id="auth-heading">Welcome back</h2>
         <p class="gate-sub" id="auth-sub">Sign in or create an account to continue to Forgewell.</p>
 
-        <p class="auth-error" id="google-auth-error">Something went wrong signing in with Google. Please try again.</p>
+        <!-- Text set only on ?error=google, so it never sits in the page for search snippets. -->
+        <p class="auth-error" id="google-auth-error"></p>
 
         <div class="auth-tabs">
           <div class="auth-tab active" id="tab-login">Log In</div>
@@ -340,7 +373,9 @@ body{ background:var(--bg); color:#1a1a1a; font-family:'Quicksand',sans-serif; f
   // instead. See gate-google-btn's click handler below for the success side
   // of this (a sessionStorage flag login.html checks for on return).
   if (new URLSearchParams(window.location.search).get('error') === 'google') {
-    document.getElementById('google-auth-error').classList.add('show');
+    var googleErr = document.getElementById('google-auth-error');
+    googleErr.textContent = 'Something went wrong signing in with Google. Please try again.';
+    googleErr.classList.add('show');
   }
 
   // The OAuth round trip leaves this page entirely, so there's no callback
