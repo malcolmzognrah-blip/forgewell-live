@@ -181,6 +181,9 @@ Privacy rules:
   - Bots, `/admin*` paths and requests carrying the admin cookie are dropped.
   - Query strings are stripped except `utm_*`.
   - Search terms that look like an email address or phone number are stored as null.
+  - Google's renderers and tools are dropped as bots (`Google-InspectionTool`, `GoogleOther`, …). The Google app (`GSA/`) is real people and counts.
+  - A **burst** is dropped: one visitor (same daily hash) starting more than 10 new sessions within 60 s, like a crawler opening each page in a fresh tab (a shopper middle-clicking 6–8 product tabs still counts). Tunable in `BURST_MAX_SESSIONS`/`BURST_WINDOW_MS`.
+  - `/api/track` always answers 204, so **every event that isn't stored gets one `[track]` log line in pm2** with its reason: `rate_limited` (once per IP per minute), `invalid_json`, `bot`, `admin` (your own browsing while an admin session cookie exists), `gpc`, `invalid` (+ which check), `burst`, `body_error`, or `insert failed` with the Postgres code. These lines never contain an IP, session id or search text. A user agent appears only on bot and burst lines (trimmed to 120 characters). To see drops: `sudo pm2 logs forgewell-backend --nostream --lines 2000 | grep "\[track\]"`.
 - **Server-side events** (signup, login, order_placed, order_paid) are written by the backend itself and can't be sent from a browser.
 
 **pm2 must stay in fork mode with one instance.** The visitor-hash salt lives only in that
