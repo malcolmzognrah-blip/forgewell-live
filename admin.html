@@ -1540,7 +1540,11 @@ table.act-table td.num, table.act-table th.num{ text-align:right; font-variant-n
       <label>Expires <span style="font-weight:400; text-transform:none;">(date &amp; time, optional)</span></label>
       <input type="datetime-local" id="new-coupon-expires">
       <label>Per-Customer Redemption Limit <span style="font-weight:400; text-transform:none;">(optional, default 1)</span></label>
-      <input type="number" step="1" min="1" id="new-coupon-limit" placeholder="1">
+      <!-- max="1": the backend refuses limits above 1 (routes/admin.js
+           COUPON_LIMIT_ABOVE_ONE_ERROR) until coupon_redemptions' unique key
+           allows more than one use; see CLAUDE.md "Open items". -->
+      <input type="number" step="1" min="1" max="1" id="new-coupon-limit" placeholder="1">
+      <p class="fulfillment-section-note" style="margin:4px 0 10px;">Limits above 1 aren't supported yet. Each customer can use a coupon once.</p>
       <button type="button" class="product-save-btn" id="new-coupon-save-btn">Create Coupon</button>
       <span class="product-save-status" id="new-coupon-status"></span>
     </div>

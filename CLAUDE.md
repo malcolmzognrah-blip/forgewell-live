@@ -86,7 +86,11 @@ be a duplicated `getCheckoutInfo()` + `#checkout-email-overlay` modal on every p
 `cart.html`'s checkout button and a product card's "Buy Now"); both now just add to the cart (if
 needed) and navigate to `/checkout.html` instead. `calculateCartDiscount` is duplicated in both
 `cart.html` and `checkout.html` since each renders its own order-total preview independently — see
-Checkout flow below.
+Checkout flow below. Its four `BULK_*`/`CART_TOTAL_*` constants mirror backend `lib/discountRules.js`
+`BULK_RULES`, and `bulkDiscountLabel()` quotes them ("Bulk discount (10% off $300+)" / "(3+ of an
+item)"); change both sides together. Placed orders are labelled by the backend instead: the
+`discountLines` array on `GET /api/checkout/:orderId` and `/api/orders/mine` (from
+`orders.discount_source`) drives `order-confirmation.html`, the account Orders tab and the email.
 
 ### Live chat widget — shared files, not inlined
 
@@ -471,3 +475,34 @@ not served, not linked, not part of the live site. Don't edit them as if they we
   sign-in on any auth-check failure, perhaps after the existing retry, with a "couldn't check your
   session" message so a signed-in customer knows to try again. Note it in the change, because it
   turns any `/api/auth/me` outage into "everyone is sent to sign-in".
+
+**Coupon/discount follow-ups (from the 2026-12-08 coupon hardening; not built):**
+
+- **Customer-facing order cancel.** A customer can't cancel their own unpaid order. Today a
+  coupon held by an unpaid order is only freed when its stock hold expires (card 30 min,
+  PayRam 2 h) or the order is cancelled (PayRam CANCELLED webhook, or the 48 h sweep). Checkout's
+  "You have an unpaid order (FW-…)" message offers only a finish link (PayRam), plus the
+  hold's end time. A cancel would need: a signed-in owner check, `pending_payment` only, never a
+  card order whose `reference_id` is set (a charge may have reached Intuit), `releaseOrder()`,
+  and a decision about the open PayRam invoice. It changes the payment flow, so get approval first.
+- **`per_customer_limit` > 1 needs a migration.** `coupon_redemptions` has UNIQUE (email, code),
+  so only a customer's first use is ever recorded, and a limit of 2+ would never be reached. Admin
+  create/edit refuse it for now (`COUPON_LIMIT_ABOVE_ONE_ERROR` in backend `routes/admin.js`, and the
+  note in `admin.html`'s coupon form). Fix: drop or replace that unique key (e.g. unique on
+  `order_id`), then lift the check. The duplicate-redemption alert (`lib/couponRedemption.js`) then
+  only fires for an over-limit race.
+- **Cross-device cart clear.** The cart (`forgewell_cart`) is cleared only in the browser that
+  reached `order-confirmation.html`. Spec:
+  - Backend: `GET /api/cart/mine` also returns `lastPaidOrderAt`, the newest `paid_at` for the
+    customer.
+  - Frontend: `saveCart()` writes `forgewell_cart_updated_at`. On `cart.html` and the pages that
+    already run `reconcileCartWithServer()`, for a signed-in customer: clear the local cart when the
+    server cart is empty and `lastPaidOrderAt` is later than `forgewell_cart_updated_at`.
+  - A local cart with no timestamp yet (written before this change) is cleared only if its items
+    exactly match the last paid order's line items.
+  - This replaces the `forgewell_last_order_id` gate, which only works in the browser that placed
+    the order.
+- **Public discount-rules endpoint.** `cart.html`/`checkout.html` keep their own copies of the bulk
+  rules (`BULK_QTY_THRESHOLD` etc.). A public `GET /api/content/discount-rules` serving backend
+  `lib/discountRules.js` `BULK_RULES` would let both pages read them (math and labels) instead,
+  removing the duplication.

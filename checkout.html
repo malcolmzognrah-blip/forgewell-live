@@ -1032,12 +1032,26 @@ function calculateCartDiscount(cartItems) {
     ? rawTotal * (1 - CART_TOTAL_DISCOUNT)
     : rawTotal;
   const finalTotal = Math.min(perItemTotal, cartWideTotal, rawTotal);
+  // Which rule won, named like orders.discount_source. On a tie the 3+ rule
+  // wins, because lib/orderPricing.js applyBulkDiscount() checks it first.
+  const source = perItemTotal < rawTotal && perItemTotal <= cartWideTotal ? 'bulk_line'
+    : (cartWideTotal < rawTotal ? 'bulk_cart' : null);
   return {
     subtotal: rawTotal,
     total: finalTotal,
     discountApplied: finalTotal < rawTotal,
     savings: rawTotal - finalTotal,
+    source: source,
   };
+}
+
+// The summary label for whichever bulk rule won, quoting the constants
+// above (the same wording as lib/discountRules.js in the backend, which
+// labels the stored order).
+function bulkDiscountLabel(source) {
+  return source === 'bulk_line'
+    ? 'Bulk discount (' + BULK_QTY_THRESHOLD + '+ of an item)'
+    : 'Bulk discount (' + Math.round(CART_TOTAL_DISCOUNT * 100) + '% off $' + CART_TOTAL_THRESHOLD + '+)';
 }
 
 function couponDiscountedTotal(rawTotal, coupon) {
@@ -1059,7 +1073,7 @@ function couponDiscountedTotal(rawTotal, coupon) {
 // competes like bulk and the coupon, biggest single discount wins
 // (lib/orderPricing.js applyBulkDiscount() at checkout).
 function calculateCartTotals(cartItems, coupon, affiliatePercent) {
-  const { subtotal, total: bulkTotal, discountApplied: bulkDiscountApplied, savings: bulkSavings } = calculateCartDiscount(cartItems);
+  const { subtotal, total: bulkTotal, discountApplied: bulkDiscountApplied, savings: bulkSavings, source: bulkSource } = calculateCartDiscount(cartItems);
   let finalTotal = bulkTotal;
   let couponWon = false;
   let couponSavings = 0;
@@ -1097,6 +1111,7 @@ function calculateCartTotals(cartItems, coupon, affiliatePercent) {
     affiliateSavings: Math.round(affiliateSavings * 100) / 100,
     bulkDiscountApplied,
     bulkSavings,
+    bulkSource,
   };
 }
 
@@ -1417,7 +1432,7 @@ function renderOrderSummary() {
     ? availableCoupons.find(function(c) { return c.code.toUpperCase() === appliedCode.trim().toUpperCase(); })
     : null;
   const aff = affiliateCandidate(matchedCoupon);
-  const { subtotal, total, couponWon, couponSavings, affiliateWon, affiliateSavings, bulkDiscountApplied, bulkSavings } = calculateCartTotals(cart, matchedCoupon, aff ? aff.percent : 0);
+  const { subtotal, total, couponWon, couponSavings, affiliateWon, affiliateSavings, bulkDiscountApplied, bulkSavings, bulkSource } = calculateCartTotals(cart, matchedCoupon, aff ? aff.percent : 0);
   const shippingMethod = getSelectedShippingMethod();
   const preCreditTotal = total + shippingMethod.cost;
 
@@ -1478,9 +1493,9 @@ function renderOrderSummary() {
   if (affiliateWon) {
     html += '<div class="checkout-summary-line checkout-summary-discount"><span>First-order discount (code ' + String(aff.code).replace(/[&<>"']/g, '') + ')</span><span>-$' + affiliateSavings.toFixed(2) + '</span></div>';
   } else if (couponWon) {
-    html += '<div class="checkout-summary-line checkout-summary-discount"><span>Coupon ' + matchedCoupon.code + ' applied</span><span>-$' + couponSavings.toFixed(2) + '</span></div>';
+    html += '<div class="checkout-summary-line checkout-summary-discount"><span>Coupon ' + matchedCoupon.code + '</span><span>-$' + couponSavings.toFixed(2) + '</span></div>';
   } else if (bulkDiscountApplied) {
-    html += '<div class="checkout-summary-line checkout-summary-discount"><span>Discount</span><span>-$' + bulkSavings.toFixed(2) + '</span></div>';
+    html += '<div class="checkout-summary-line checkout-summary-discount"><span>' + bulkDiscountLabel(bulkSource) + '</span><span>-$' + bulkSavings.toFixed(2) + '</span></div>';
   }
   html += '<div class="checkout-summary-line"><span>Shipping</span><span>$' + shippingMethod.cost.toFixed(2) + '</span></div>';
   // A free_shipping coupon only ever zeroes the standard-tier rate (see
@@ -2771,6 +2786,17 @@ if (cart.length === 0) {
           noteEl.style.display = 'block';
           noteEl.classList.add('error');
           noteEl.innerHTML = data.error + ' <a href="/cart.html">Fix on cart page</a>';
+          // The code is held by the customer's own unpaid order (signed-in
+          // customers only, routes/checkout.js couponLimitBody()): link to
+          // that order's payment page when its provider can reopen it.
+          var finishUrl = data.pendingOrder && data.pendingOrder.finishUrl;
+          if (finishUrl && /^https:\/\//.test(finishUrl)) {
+            var finishLink = document.createElement('a');
+            finishLink.href = finishUrl;
+            finishLink.textContent = 'Finish paying order ' + data.pendingOrder.orderNumber;
+            noteEl.appendChild(document.createTextNode(' '));
+            noteEl.appendChild(finishLink);
+          }
           reEnable();
           return;
         }

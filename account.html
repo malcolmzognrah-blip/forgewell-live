@@ -1426,6 +1426,13 @@ updateCartIcon();
         ? '<div class="order-tracking">Tracking: ' + escapeHtml(order.tracking_number) + '</div>'
         : '';
 
+      // Whichever discount won, labelled by the backend from
+      // orders.discount_source (lib/discountRules.js), same as the
+      // confirmation email and order-confirmation.html.
+      var discountRows = (order.discountLines || []).map(function(line) {
+        return '<div class="order-total-row"><span>' + escapeHtml(line.label) + '</span><span>' + (line.cents != null ? '-' + formatCents(line.cents) : 'Applied') + '</span></div>';
+      }).join('');
+
       var storeCreditRow = (order.store_credit_applied_cents > 0)
         ? '<div class="order-total-row"><span>Store credit applied</span><span>-' + formatCents(order.store_credit_applied_cents) + '</span></div>'
         : '';
@@ -1445,6 +1452,7 @@ updateCartIcon();
         '</div>' +
         trackingRow +
         '<div class="order-items">' + items + '</div>' +
+        discountRows +
         storeCreditRow +
         paymentChargedRow +
         '<div class="order-total-row"><span>Total</span><span>$' + Number(order.total).toFixed(2) + '</span></div>' +

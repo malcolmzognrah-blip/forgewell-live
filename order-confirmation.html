@@ -248,9 +248,19 @@ function renderOrder(order, timedOut) {
   // of these two lines ever renders -- same logic as the confirmation email
   // (lib/emailTemplates.js, backend repo), kept in sync by hand per this
   // site's no-shared-JS convention.
+  //
+  // order.discountLines (GET /api/checkout/:orderId, backend
+  // lib/discountRules.js) names whichever discount won from
+  // orders.discount_source -- e.g. "Bulk discount (10% off $300+)" -- and is
+  // what the confirmation email shows too. The branches below are only the
+  // fallback for a backend that doesn't send it yet.
   const discountCents = order.discount_cents != null ? Number(order.discount_cents) : null;
   let discountLine = '';
-  if (order.coupon_code) {
+  if (Array.isArray(order.discountLines)) {
+    discountLine = order.discountLines.map(function(line) {
+      return `<div class="totals-row"><span>${escapeHtml(line.label)}</span><span>${line.cents != null ? '&minus;$' + (line.cents / 100).toFixed(2) : 'Applied'}</span></div>`;
+    }).join('');
+  } else if (order.coupon_code) {
     discountLine = discountCents > 0
       ? `<div class="totals-row"><span>Coupon ${escapeHtml(order.coupon_code)}</span><span>&minus;$${(discountCents / 100).toFixed(2)}</span></div>`
       : `<div class="totals-row"><span>Coupon ${escapeHtml(order.coupon_code)}</span><span>Applied</span></div>`;

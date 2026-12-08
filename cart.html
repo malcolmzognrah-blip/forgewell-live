@@ -723,12 +723,26 @@ function calculateCartDiscount(cartItems) {
     ? rawTotal * (1 - CART_TOTAL_DISCOUNT)
     : rawTotal;
   const finalTotal = Math.min(perItemTotal, cartWideTotal, rawTotal);
+  // Which rule won, named like orders.discount_source. On a tie the 3+ rule
+  // wins, because lib/orderPricing.js applyBulkDiscount() checks it first.
+  const source = perItemTotal < rawTotal && perItemTotal <= cartWideTotal ? 'bulk_line'
+    : (cartWideTotal < rawTotal ? 'bulk_cart' : null);
   return {
     subtotal: rawTotal,
     total: finalTotal,
     discountApplied: finalTotal < rawTotal,
     savings: rawTotal - finalTotal,
+    source: source,
   };
+}
+
+// The summary label for whichever bulk rule won, quoting the constants
+// above (the same wording as lib/discountRules.js in the backend, which
+// labels the stored order).
+function bulkDiscountLabel(source) {
+  return source === 'bulk_line'
+    ? 'Bulk discount (' + BULK_QTY_THRESHOLD + '+ of an item)'
+    : 'Bulk discount (' + Math.round(CART_TOTAL_DISCOUNT * 100) + '% off $' + CART_TOTAL_THRESHOLD + '+)';
 }
 
 function couponDiscountedTotal(rawTotal, coupon) {
@@ -747,7 +761,7 @@ function couponDiscountedTotal(rawTotal, coupon) {
 // competes with bulk and the coupon, the biggest single discount wins,
 // exactly as lib/orderPricing.js applyBulkDiscount() does at checkout.
 function calculateCartTotals(cartItems, coupon, affiliatePercent) {
-  const { subtotal, total: bulkTotal, discountApplied: bulkDiscountApplied, savings: bulkSavings } = calculateCartDiscount(cartItems);
+  const { subtotal, total: bulkTotal, discountApplied: bulkDiscountApplied, savings: bulkSavings, source: bulkSource } = calculateCartDiscount(cartItems);
   let finalTotal = bulkTotal;
   let couponWon = false;
   let couponSavings = 0;
@@ -786,6 +800,7 @@ function calculateCartTotals(cartItems, coupon, affiliatePercent) {
     affiliateSavings: Math.round(affiliateSavings * 100) / 100,
     bulkDiscountApplied,
     bulkSavings,
+    bulkSource,
   };
 }
 
@@ -926,16 +941,16 @@ function renderCartPage() {
   const typedAffiliate = !matchedCoupon ? usableTypedAffiliate(appliedCode) : null;
   const typedIsAffiliate = !matchedCoupon && affiliatePreview.typed && appliedCode && affiliatePreview.typed.code === appliedCode.trim().toUpperCase() && affiliatePreview.typed.affiliate;
   const affiliateCandidate = typedAffiliate ? { code: typedAffiliate.code, percent: typedAffiliate.discountPercent } : (!typedIsAffiliate ? affiliatePreview.auto : null);
-  const { subtotal, total, couponWon, couponSavings, affiliateWon, affiliateSavings, bulkDiscountApplied, bulkSavings } = calculateCartTotals(cart, matchedCoupon, affiliateCandidate ? affiliateCandidate.percent : 0);
+  const { subtotal, total, couponWon, couponSavings, affiliateWon, affiliateSavings, bulkDiscountApplied, bulkSavings, bulkSource } = calculateCartTotals(cart, matchedCoupon, affiliateCandidate ? affiliateCandidate.percent : 0);
 
   const itemCount = cart.reduce((sum, i) => sum + i.qty, 0);
   let html = '<div class="cart-summary-line"><span>Subtotal (' + itemCount + ' item' + (itemCount === 1 ? '' : 's') + ')</span><span>$' + subtotal.toFixed(2) + '</span></div>';
   if (affiliateWon) {
     html += '<div class="cart-summary-line cart-summary-discount"><span>First-order discount (code ' + escapeCode(affiliateCandidate.code) + ')</span><span>-$' + affiliateSavings.toFixed(2) + '</span></div>';
   } else if (couponWon) {
-    html += '<div class="cart-summary-line cart-summary-discount"><span>Coupon ' + matchedCoupon.code + ' applied</span><span>-$' + couponSavings.toFixed(2) + '</span></div>';
+    html += '<div class="cart-summary-line cart-summary-discount"><span>Coupon ' + matchedCoupon.code + '</span><span>-$' + couponSavings.toFixed(2) + '</span></div>';
   } else if (bulkDiscountApplied) {
-    html += '<div class="cart-summary-line cart-summary-discount"><span>Discount</span><span>-$' + bulkSavings.toFixed(2) + '</span></div>';
+    html += '<div class="cart-summary-line cart-summary-discount"><span>' + bulkDiscountLabel(bulkSource) + '</span><span>-$' + bulkSavings.toFixed(2) + '</span></div>';
   }
   document.getElementById('cart-summary-lines').innerHTML = html;
   document.getElementById('cart-page-total').textContent = '$' + total.toFixed(2);
