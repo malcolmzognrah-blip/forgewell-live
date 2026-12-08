@@ -159,6 +159,7 @@ footer.footer-main{margin-top:60px; padding:40px 20px 24px; background:var(--nav
 .cart-summary-card{ border:1px solid var(--line); border-radius:10px; padding:20px; background:var(--panel); position:sticky; top:90px; }
 .cart-summary-line{ display:flex; justify-content:space-between; font-size:0.85rem; color:#444; margin-bottom:10px; }
 .cart-summary-discount{ color:var(--green); font-weight:700; }
+.cart-summary-note{ font-size:0.72rem; color:var(--gray); margin:2px 0 6px; }
 .cart-free-shipping-message{ font-size:0.78rem; font-weight:700; color:var(--navy-dark); background:#fff; border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin:0 0 12px; }
 .cart-free-shipping-message.qualified{ color:var(--green); }
 .cart-field-label{ display:block; font-size:0.72rem; font-weight:700; color:var(--navy-dark); text-transform:uppercase; letter-spacing:0.03em; margin:14px 0 4px; }
@@ -271,6 +272,7 @@ footer.footer-main{margin-top:60px; padding:40px 20px 24px; background:var(--nav
         </div>
         <div id="cart-promo-msg" class="cart-promo-msg"></div>
         <p class="cart-free-shipping-message" id="cart-free-shipping-message" style="display:none;"></p>
+        <p class="cart-free-shipping-message" id="cart-bulk-tier-message" style="display:none;"></p>
         <div class="cart-total-row">
           <span>Order Total</span>
           <span id="cart-page-total">$0.00</span>
@@ -699,50 +701,73 @@ function updateCartQty(productId, newQty) {
   renderCartPage();
 }
 
-// Mirrors the exact same rule as the backend (routes/checkout.js):
-// flat 10% off, either buy 3+ of one item OR spend $300+ total —
-// whichever gives the bigger discount, never both stacked. This is
-// just a live preview for the customer; the backend recalculates the
-// real charge from scratch at checkout time, so this can't be gamed.
-const BULK_QTY_THRESHOLD = 3;
-const BULK_QTY_DISCOUNT = 0.10;
-const CART_TOTAL_THRESHOLD = 300;
-const CART_TOTAL_DISCOUNT = 0.10;
 
+// The bulk discount rules in force, from GET /api/content/bulk-discount-rules
+// (admin-set in admin.html > Discounts > Bulk Discounts; backend
+// lib/discountRules.js): { cartTiers: [{ minSubtotal, percent }] ascending,
+// perItem: { minQty, percent } | null }. Display only -- the backend prices
+// the order itself from the same rules. null until loaded; if the fetch
+// fails, bulkRulesFailed is set and the summary shows no bulk line, just the
+// note BULK_RULES_UNAVAILABLE_NOTE.
+let bulkRules = null;
+let bulkRulesFailed = false;
+const BULK_RULES_UNAVAILABLE_NOTE = 'Any bulk discount is applied when you place your order.';
+function loadBulkRules() {
+  return fetch('/api/content/bulk-discount-rules')
+    .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+    .then(function(r) {
+      bulkRules = { cartTiers: Array.isArray(r.cartTiers) ? r.cartTiers : [], perItem: r.perItem || null };
+      bulkRulesFailed = false;
+    })
+    .catch(function() { bulkRulesFailed = true; })
+    .then(function() { renderCartPage(); });
+}
+
+// The highest cart tier a subtotal reaches, or null.
+function bulkCartTierFor(subtotal) {
+  let best = null;
+  (bulkRules ? bulkRules.cartTiers : []).forEach(function(t) {
+    if (subtotal >= t.minSubtotal && (!best || t.percent > best.percent)) best = t;
+  });
+  return best;
+}
+
+// Same rule as the backend's applyBulkDiscount() (lib/orderPricing.js):
+// the per-item rule (percent off each line with minQty+ units) or the
+// highest cart tier the subtotal reaches, whichever saves more, never both.
+// rule: the one that won, { minQty, percent } or { minSubtotal, percent };
+// on a tie the per-item rule wins, as the backend checks it first.
 function calculateCartDiscount(cartItems) {
   let rawTotal = 0;
   let perItemTotal = 0;
+  const perItem = bulkRules && bulkRules.perItem;
   cartItems.forEach(item => {
     const lineTotal = item.price * item.qty;
     rawTotal += lineTotal;
-    perItemTotal += item.qty >= BULK_QTY_THRESHOLD
-      ? lineTotal * (1 - BULK_QTY_DISCOUNT)
+    perItemTotal += perItem && item.qty >= perItem.minQty
+      ? lineTotal * (1 - perItem.percent / 100)
       : lineTotal;
   });
-  const cartWideTotal = rawTotal >= CART_TOTAL_THRESHOLD
-    ? rawTotal * (1 - CART_TOTAL_DISCOUNT)
-    : rawTotal;
+  const tier = bulkCartTierFor(rawTotal);
+  const cartWideTotal = tier ? rawTotal * (1 - tier.percent / 100) : rawTotal;
   const finalTotal = Math.min(perItemTotal, cartWideTotal, rawTotal);
-  // Which rule won, named like orders.discount_source. On a tie the 3+ rule
-  // wins, because lib/orderPricing.js applyBulkDiscount() checks it first.
-  const source = perItemTotal < rawTotal && perItemTotal <= cartWideTotal ? 'bulk_line'
-    : (cartWideTotal < rawTotal ? 'bulk_cart' : null);
+  const rule = perItem && perItemTotal < rawTotal && perItemTotal <= cartWideTotal ? { minQty: perItem.minQty, percent: perItem.percent }
+    : (tier && cartWideTotal < rawTotal ? { minSubtotal: tier.minSubtotal, percent: tier.percent } : null);
   return {
     subtotal: rawTotal,
     total: finalTotal,
     discountApplied: finalTotal < rawTotal,
     savings: rawTotal - finalTotal,
-    source: source,
+    rule: rule,
   };
 }
 
-// The summary label for whichever bulk rule won, quoting the constants
-// above (the same wording as lib/discountRules.js in the backend, which
-// labels the stored order).
-function bulkDiscountLabel(source) {
-  return source === 'bulk_line'
-    ? 'Bulk discount (' + BULK_QTY_THRESHOLD + '+ of an item)'
-    : 'Bulk discount (' + Math.round(CART_TOTAL_DISCOUNT * 100) + '% off $' + CART_TOTAL_THRESHOLD + '+)';
+// The summary label for the bulk rule that won -- the same wording as
+// lib/discountRules.js bulkLabel() in the backend, which labels the order.
+function bulkDiscountLabel(rule) {
+  if (rule && rule.minQty != null) return 'Bulk discount (' + rule.minQty + '+ of an item)';
+  const amount = Number.isInteger(Number(rule.minSubtotal)) ? String(Number(rule.minSubtotal)) : Number(rule.minSubtotal).toFixed(2);
+  return 'Bulk discount (' + String(Number(rule.percent)) + '% off $' + amount + '+)';
 }
 
 function couponDiscountedTotal(rawTotal, coupon) {
@@ -761,7 +786,7 @@ function couponDiscountedTotal(rawTotal, coupon) {
 // competes with bulk and the coupon, the biggest single discount wins,
 // exactly as lib/orderPricing.js applyBulkDiscount() does at checkout.
 function calculateCartTotals(cartItems, coupon, affiliatePercent) {
-  const { subtotal, total: bulkTotal, discountApplied: bulkDiscountApplied, savings: bulkSavings, source: bulkSource } = calculateCartDiscount(cartItems);
+  const { subtotal, total: bulkTotal, discountApplied: bulkDiscountApplied, savings: bulkSavings, rule: bulkRule } = calculateCartDiscount(cartItems);
   let finalTotal = bulkTotal;
   let couponWon = false;
   let couponSavings = 0;
@@ -800,7 +825,7 @@ function calculateCartTotals(cartItems, coupon, affiliatePercent) {
     affiliateSavings: Math.round(affiliateSavings * 100) / 100,
     bulkDiscountApplied,
     bulkSavings,
-    bulkSource,
+    bulkRule,
   };
 }
 
@@ -941,7 +966,7 @@ function renderCartPage() {
   const typedAffiliate = !matchedCoupon ? usableTypedAffiliate(appliedCode) : null;
   const typedIsAffiliate = !matchedCoupon && affiliatePreview.typed && appliedCode && affiliatePreview.typed.code === appliedCode.trim().toUpperCase() && affiliatePreview.typed.affiliate;
   const affiliateCandidate = typedAffiliate ? { code: typedAffiliate.code, percent: typedAffiliate.discountPercent } : (!typedIsAffiliate ? affiliatePreview.auto : null);
-  const { subtotal, total, couponWon, couponSavings, affiliateWon, affiliateSavings, bulkDiscountApplied, bulkSavings, bulkSource } = calculateCartTotals(cart, matchedCoupon, affiliateCandidate ? affiliateCandidate.percent : 0);
+  const { subtotal, total, couponWon, couponSavings, affiliateWon, affiliateSavings, bulkDiscountApplied, bulkSavings, bulkRule } = calculateCartTotals(cart, matchedCoupon, affiliateCandidate ? affiliateCandidate.percent : 0);
 
   const itemCount = cart.reduce((sum, i) => sum + i.qty, 0);
   let html = '<div class="cart-summary-line"><span>Subtotal (' + itemCount + ' item' + (itemCount === 1 ? '' : 's') + ')</span><span>$' + subtotal.toFixed(2) + '</span></div>';
@@ -950,8 +975,9 @@ function renderCartPage() {
   } else if (couponWon) {
     html += '<div class="cart-summary-line cart-summary-discount"><span>Coupon ' + matchedCoupon.code + '</span><span>-$' + couponSavings.toFixed(2) + '</span></div>';
   } else if (bulkDiscountApplied) {
-    html += '<div class="cart-summary-line cart-summary-discount"><span>' + bulkDiscountLabel(bulkSource) + '</span><span>-$' + bulkSavings.toFixed(2) + '</span></div>';
+    html += '<div class="cart-summary-line cart-summary-discount"><span>' + bulkDiscountLabel(bulkRule) + '</span><span>-$' + bulkSavings.toFixed(2) + '</span></div>';
   }
+  if (bulkRulesFailed) html += '<div class="cart-summary-note">' + BULK_RULES_UNAVAILABLE_NOTE + '</div>';
   document.getElementById('cart-summary-lines').innerHTML = html;
   document.getElementById('cart-page-total').textContent = '$' + total.toFixed(2);
 
@@ -989,6 +1015,21 @@ function renderCartPage() {
     freeShipEl.textContent = 'Add $' + remaining.toFixed(2) + ' more to qualify for free standard shipping (based on subtotal).';
     freeShipEl.className = 'cart-free-shipping-message';
     freeShipEl.style.display = 'block';
+  }
+
+  // Bulk tier nudge: "Add $X more to get N% off your order." Only for the
+  // next enabled cart tier above the subtotal, only when within 20% of that
+  // tier's minimum, and only when its percent beats the discount winning
+  // now (bulk, coupon or affiliate: the effective percent of `total`).
+  // Display only, like the rest of this summary.
+  const tierEl = document.getElementById('cart-bulk-tier-message');
+  const nextTier = bulkRules && cart.length ? bulkRules.cartTiers.find(function(t) { return t.minSubtotal > subtotal; }) : null;
+  const currentPercent = subtotal > 0 ? (subtotal - total) / subtotal * 100 : 0;
+  if (nextTier && nextTier.minSubtotal - subtotal <= nextTier.minSubtotal * 0.2 && nextTier.percent > currentPercent + 0.005) {
+    tierEl.textContent = 'Add $' + (nextTier.minSubtotal - subtotal).toFixed(2) + ' more to get ' + String(Number(nextTier.percent)) + '% off your order.';
+    tierEl.style.display = 'block';
+  } else {
+    tierEl.style.display = 'none';
   }
 
   // Centralized here (not in applyPromoCode()) so it stays correct across
@@ -1295,6 +1336,7 @@ document.getElementById('cart-checkout-btn').addEventListener('click', function(
 renderCartPage();
 let productsReady = loadProducts();
 loadCoupons();
+loadBulkRules();
 loadFreeShippingThreshold();
 updateCartIcon();
 

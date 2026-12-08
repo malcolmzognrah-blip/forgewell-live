@@ -86,11 +86,38 @@ be a duplicated `getCheckoutInfo()` + `#checkout-email-overlay` modal on every p
 `cart.html`'s checkout button and a product card's "Buy Now"); both now just add to the cart (if
 needed) and navigate to `/checkout.html` instead. `calculateCartDiscount` is duplicated in both
 `cart.html` and `checkout.html` since each renders its own order-total preview independently — see
-Checkout flow below. Its four `BULK_*`/`CART_TOTAL_*` constants mirror backend `lib/discountRules.js`
-`BULK_RULES`, and `bulkDiscountLabel()` quotes them ("Bulk discount (10% off $300+)" / "(3+ of an
-item)"); change both sides together. Placed orders are labelled by the backend instead: the
-`discountLines` array on `GET /api/checkout/:orderId` and `/api/orders/mine` (from
-`orders.discount_source`) drives `order-confirmation.html`, the account Orders tab and the email.
+Checkout flow below. It has no rules of its own: both pages fetch them, see "Bulk discount
+tiers" below. Placed orders are labelled by the backend instead: the `discountLines` array on
+`GET /api/checkout/:orderId` and `/api/orders/mine` (from `orders.discount_source` and
+`orders.discount_rule`) drives `order-confirmation.html`, the account Orders tab and the email.
+
+### Bulk discount tiers (admin-configurable)
+
+The automatic bulk discount is set in `admin.html` > **Discounts** (the tab button keeps
+`id="tab-coupons"`) > **Bulk Discounts**:
+- **Cart-total tiers:** up to 4, each a minimum subtotal, a percent and an enabled flag. The
+  highest enabled tier the subtotal reaches takes its percent off the whole cart.
+- **Per-item rule:** a minimum quantity of one item, a percent off that line, and an enabled flag.
+- **Validation** (backend `lib/discountRules.js` `validateBulkRules()`, mirrored by `admin.html`'s
+  `bulkRulesCheck()`): enabled tiers need strictly rising minimums *and* strictly rising percents;
+  percents above 0 and at most 50 (`admin.html` also asks to confirm anything above 25%); minimum
+  quantity a whole number, 2 or more. The server decides; the copy only shows mistakes early.
+- **One discount per order**, unchanged: the biggest of per-item, cart tier, coupon and affiliate
+  wins; a tie goes to per-item, then cart tier, coupon, affiliate (backend `applyBulkDiscount()`).
+- **Storage:** `site_content` key `bulk_discount_rules` (JSON), read through backend
+  `lib/bulkRulesStore.js`: cached in memory, replaced on save, re-read after 60 s. If it can't be
+  read, the seeded defaults ($300 → 10%, 3+ → 10%) apply and an error is logged. Every save writes an
+  `admin_audit_log` entry (`discounts.bulk_rules.update`, old → new).
+- **Storefront:** `cart.html`/`checkout.html` `loadBulkRules()` fetch the enabled rules from
+  `GET /api/content/bulk-discount-rules` for their preview math and labels ("Bulk discount (12% off
+  $500+)", "Bulk discount (3+ of an item)"; `bulkDiscountLabel()` matches backend `bulkLabel()`).
+  If that fetch fails they show no bulk line, just "Any bulk discount is applied when you place your
+  order." `cart.html` also shows "Add $X more to get N% off your order." only when the next enabled
+  tier is above the subtotal, within 20% of its minimum, and beats the discount winning now.
+- **Placed orders keep their label:** each order snapshots the rule it was charged under in
+  `orders.discount_rule` (jsonb, `{minSubtotal, percent}` or `{minQty, percent}`), so editing the
+  tiers never rewrites an old order's label. Backend `bulk-discount-tiers-migration.sql` adds the
+  column, backfills existing bulk orders with the old rules, and seeds the settings row.
 
 ### Live chat widget — shared files, not inlined
 
@@ -502,7 +529,3 @@ not served, not linked, not part of the live site. Don't edit them as if they we
     exactly match the last paid order's line items.
   - This replaces the `forgewell_last_order_id` gate, which only works in the browser that placed
     the order.
-- **Public discount-rules endpoint.** `cart.html`/`checkout.html` keep their own copies of the bulk
-  rules (`BULK_QTY_THRESHOLD` etc.). A public `GET /api/content/discount-rules` serving backend
-  `lib/discountRules.js` `BULK_RULES` would let both pages read them (math and labels) instead,
-  removing the duplication.

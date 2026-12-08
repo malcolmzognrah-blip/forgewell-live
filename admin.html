@@ -353,6 +353,11 @@ table.products-table td{ padding:10px; border-bottom:1px solid var(--line); vert
 .costs-status{ font-size:0.82rem; margin:0 0 12px; min-height:1px; }
 .costs-status.error{ color:#c0392b; }
 .costs-status.success{ color:#1F7A34; }
+.bulk-tier-table{ border-collapse:collapse; margin:4px 0 0; }
+.bulk-tier-table th{ text-align:left; font-size:0.75rem; color:var(--gray); font-weight:700; padding:0 14px 6px 0; }
+.bulk-tier-table td{ padding:0 14px 8px 0; }
+.bulk-tier-table input[type="text"]{ width:120px; }
+.bulk-preview-line{ font-size:0.9rem; font-weight:700; color:var(--navy-dark); margin:8px 0 0; }
 .costs-confirm{ margin-top:16px; border:1.5px solid #9A6B1E; background:#FFF8EC; border-radius:8px; padding:12px 14px; font-size:0.85rem; }
 .costs-confirm p{ margin:6px 0; }
 .costs-missing{ color:#c0392b; font-weight:700; }
@@ -616,7 +621,7 @@ table.act-table td.num, table.act-table th.num{ text-align:right; font-variant-n
     <button type="button" class="admin-tab" id="tab-content">Content</button>
     <button type="button" class="admin-tab" id="tab-outbox">Emails<span class="inv-badge" id="outbox-tab-badge" hidden></span></button>
     <button type="button" class="admin-tab" id="tab-emails">Email Templates</button>
-    <button type="button" class="admin-tab" id="tab-coupons">Coupons</button>
+    <button type="button" class="admin-tab" id="tab-coupons">Discounts</button>
     <button type="button" class="admin-tab" id="tab-credit">Store Credit</button>
     <button type="button" class="admin-tab" id="tab-audit">Audit Log</button>
     <button type="button" class="admin-tab" id="tab-jobs">Jobs</button>
@@ -1518,6 +1523,14 @@ table.act-table td.num, table.act-table th.num{ text-align:right; font-variant-n
   </div>
 
   <div class="admin-view coupons-panel" id="view-coupons">
+    <!-- Discounts tab (button id stays tab-coupons): Coupons, and the
+         admin-set Bulk Discounts (backend lib/discountRules.js,
+         /api/admin/discounts/bulk-rules). -->
+    <div class="content-subtabs costs-subtabs" id="coupons-subtabs">
+      <button type="button" class="content-subtab active" data-sub="coupons">Coupons</button>
+      <button type="button" class="content-subtab" data-sub="bulk">Bulk Discounts</button>
+    </div>
+    <div class="admin-sub active" id="coupons-sub-coupons">
     <div class="filters">
       <button type="button" id="coupons-new-toggle-btn">+ New Coupon</button>
       <button type="button" id="email-campaign-toggle-btn">+ Email Campaign</button>
@@ -1697,6 +1710,37 @@ table.act-table td.num, table.act-table th.num{ text-align:right; font-variant-n
           <tbody id="credit-campaign-history-tbody"></tbody>
         </table>
       </div>
+    </div>
+    </div><!-- /coupons-sub-coupons -->
+
+    <div class="admin-sub" id="coupons-sub-bulk">
+      <p class="fulfillment-section-note">Applied automatically at checkout. An order gets one discount only: the biggest of the per-item rule, the cart tier, a coupon or an affiliate's first-order discount (a tie goes to the per-item rule). Changes apply to orders placed after you save; orders already placed keep the discount and label they were charged.</p>
+      <div class="costs-status" id="bulk-rules-status"></div>
+      <fieldset class="costs-fieldset">
+        <legend>Cart-total tiers</legend>
+        <p class="fulfillment-section-note">The highest enabled tier the cart subtotal reaches takes its percent off the whole cart. Enabled tiers need rising minimums and rising percents. Percent: more than 0, at most 50. Leave a row empty to not use it.</p>
+        <table class="bulk-tier-table">
+          <thead><tr><th>Enabled</th><th>Minimum subtotal ($)</th><th>Percent off</th></tr></thead>
+          <tbody id="bulk-tier-rows"></tbody>
+        </table>
+      </fieldset>
+      <fieldset class="costs-fieldset">
+        <legend>Per-item rule</legend>
+        <p class="fulfillment-section-note">Percent off each line where the cart has at least this many of one item.</p>
+        <div class="costs-grid">
+          <label><span><input type="checkbox" id="bulk-peritem-enabled"> Enabled</span></label>
+          <label>Minimum quantity of one item<input type="text" inputmode="numeric" id="bulk-peritem-minqty"></label>
+          <label>Percent off that line<input type="text" inputmode="decimal" id="bulk-peritem-percent"></label>
+        </div>
+      </fieldset>
+      <fieldset class="costs-fieldset">
+        <legend>Preview</legend>
+        <div class="costs-grid">
+          <label>Try a cart total ($)<input type="text" inputmode="decimal" id="bulk-preview-amount" value="640"></label>
+        </div>
+        <p class="bulk-preview-line" id="bulk-preview-line"></p>
+      </fieldset>
+      <button type="button" class="product-save-btn" id="bulk-rules-save-btn">Save</button>
     </div>
   </div>
 
@@ -8239,6 +8283,146 @@ document.getElementById('email-subtab-promo-campaign').addEventListener('click',
   showEmailsSubtab('email-subtab-promo-campaign', 'email-subview-promo-campaign');
 });
 document.getElementById('tab-coupons').addEventListener('click', showCouponsTab);
+document.querySelectorAll('#coupons-subtabs .content-subtab').forEach(function(b) {
+  b.addEventListener('click', function() {
+    setActiveSub('coupons', b.getAttribute('data-sub'));
+    if (b.getAttribute('data-sub') === 'bulk') loadBulkRulesAdmin();
+  });
+});
+
+// ============================================================
+// Discounts > Bulk Discounts -- the admin-set bulk discount rules. Backend:
+// GET/PUT /api/admin/discounts/bulk-rules (routes/admin.js), validated by
+// lib/discountRules.js validateBulkRules(), which bulkRulesCheck() below
+// mirrors so mistakes show before saving (the server still decides).
+// ============================================================
+var BULK_MAX_TIERS = 4;
+var BULK_MAX_PERCENT = 50;
+var BULK_CONFIRM_ABOVE_PERCENT = 25;
+
+function bulkRowHtml(i) {
+  return '<tr>' +
+    '<td><input type="checkbox" id="bulk-tier-enabled-' + i + '"></td>' +
+    '<td><input type="text" inputmode="decimal" id="bulk-tier-min-' + i + '" placeholder="e.g. 500"></td>' +
+    '<td><input type="text" inputmode="decimal" id="bulk-tier-percent-' + i + '" placeholder="e.g. 12"></td>' +
+    '</tr>';
+}
+(function buildBulkRows() {
+  var html = '';
+  for (var i = 0; i < BULK_MAX_TIERS; i++) html += bulkRowHtml(i);
+  document.getElementById('bulk-tier-rows').innerHTML = html;
+})();
+
+function fillBulkForm(rules) {
+  var tiers = (rules && rules.cartTiers) || [];
+  for (var i = 0; i < BULK_MAX_TIERS; i++) {
+    var t = tiers[i];
+    document.getElementById('bulk-tier-enabled-' + i).checked = !!(t && t.enabled);
+    document.getElementById('bulk-tier-min-' + i).value = t ? t.minSubtotal : '';
+    document.getElementById('bulk-tier-percent-' + i).value = t ? t.percent : '';
+  }
+  var p = (rules && rules.perItem) || {};
+  document.getElementById('bulk-peritem-enabled').checked = !!p.enabled;
+  document.getElementById('bulk-peritem-minqty').value = p.minQty != null ? p.minQty : '';
+  document.getElementById('bulk-peritem-percent').value = p.percent != null ? p.percent : '';
+  updateBulkPreview();
+}
+
+function readBulkForm() {
+  var tiers = [];
+  for (var i = 0; i < BULK_MAX_TIERS; i++) {
+    tiers.push({
+      minSubtotal: document.getElementById('bulk-tier-min-' + i).value.trim().replace(/^\$/, ''),
+      percent: document.getElementById('bulk-tier-percent-' + i).value.trim().replace(/%$/, ''),
+      enabled: document.getElementById('bulk-tier-enabled-' + i).checked,
+    });
+  }
+  return {
+    cartTiers: tiers,
+    perItem: {
+      minQty: document.getElementById('bulk-peritem-minqty').value.trim(),
+      percent: document.getElementById('bulk-peritem-percent').value.trim().replace(/%$/, ''),
+      enabled: document.getElementById('bulk-peritem-enabled').checked,
+    },
+  };
+}
+
+function bulkMoney(n) { return Number.isInteger(n) ? String(n) : n.toFixed(2); }
+// Mirrors lib/discountRules.js validateBulkRules(): { error } or { rules }.
+function bulkRulesCheck(input) {
+  var isBlank = function(v) { return v === undefined || v === null || String(v).trim() === ''; };
+  var twoDec = function(n) { return Math.abs(Math.round(n * 100) - n * 100) < 1e-9; };
+  var pctErr = function(p, what) {
+    return (!isFinite(p) || p <= 0 || p > BULK_MAX_PERCENT || !twoDec(p)) ? what + ': percent must be more than 0 and at most ' + BULK_MAX_PERCENT + ', with up to 2 decimals.' : null;
+  };
+  var tiers = [];
+  for (var i = 0; i < input.cartTiers.length; i++) {
+    var t = input.cartTiers[i];
+    if (!t.enabled && isBlank(t.minSubtotal) && isBlank(t.percent)) continue;
+    var min = Number(t.minSubtotal), pct = isBlank(t.percent) ? NaN : Number(t.percent);
+    if (isBlank(t.minSubtotal) || !isFinite(min) || min <= 0 || !twoDec(min)) return { error: 'Tier ' + (i + 1) + ': minimum subtotal must be more than $0, with up to 2 decimals.' };
+    var e = pctErr(pct, 'Tier ' + (i + 1));
+    if (e) return { error: e };
+    tiers.push({ minSubtotal: min, percent: pct, enabled: !!t.enabled });
+  }
+  tiers.sort(function(a, b) { return a.minSubtotal - b.minSubtotal; });
+  var on = tiers.filter(function(t) { return t.enabled; });
+  for (var j = 1; j < on.length; j++) {
+    if (on[j].minSubtotal === on[j - 1].minSubtotal) return { error: 'Two enabled tiers start at $' + bulkMoney(on[j].minSubtotal) + '. Each enabled tier needs a higher minimum than the one before.' };
+    if (on[j].percent <= on[j - 1].percent) return { error: 'The $' + bulkMoney(on[j].minSubtotal) + ' tier must give a higher percent than the $' + bulkMoney(on[j - 1].minSubtotal) + ' tier (' + on[j - 1].percent + '%).' };
+  }
+  var p = input.perItem;
+  var qty = Number(p.minQty), ppct = isBlank(p.percent) ? NaN : Number(p.percent);
+  if (isBlank(p.minQty) || !Number.isInteger(qty) || qty < 2) return { error: 'Per-item rule: minimum quantity must be a whole number, 2 or more.' };
+  var pe = pctErr(ppct, 'Per-item rule');
+  if (pe) return { error: pe };
+  return { rules: { cartTiers: tiers, perItem: { minQty: qty, percent: ppct, enabled: !!p.enabled } } };
+}
+
+// "A $640.00 cart gets 12% off (-$76.80)." -- the cart tiers only, from the
+// form as it is now (unsaved edits included).
+function updateBulkPreview() {
+  var el = document.getElementById('bulk-preview-line');
+  var amount = Number(String(document.getElementById('bulk-preview-amount').value).trim().replace(/^\$/, ''));
+  var checked = bulkRulesCheck(readBulkForm());
+  if (checked.error) { el.textContent = 'Fix this to see a preview: ' + checked.error; return; }
+  if (!isFinite(amount) || amount <= 0) { el.textContent = 'Enter a cart total to see which tier applies.'; return; }
+  var best = null;
+  checked.rules.cartTiers.forEach(function(t) { if (t.enabled && amount >= t.minSubtotal && (!best || t.percent > best.percent)) best = t; });
+  el.textContent = best
+    ? 'A $' + amount.toFixed(2) + ' cart gets ' + best.percent + '% off (\u2212$' + (amount * best.percent / 100).toFixed(2) + ').'
+    : 'A $' + amount.toFixed(2) + ' cart reaches no cart tier.';
+}
+document.getElementById('coupons-sub-bulk').addEventListener('input', updateBulkPreview);
+document.getElementById('coupons-sub-bulk').addEventListener('change', updateBulkPreview);
+
+function loadBulkRulesAdmin() {
+  costsSetStatus('bulk-rules-status', 'Loading...');
+  costsApi('GET', '/discounts/bulk-rules')
+    .then(function(data) {
+      fillBulkForm(data.rules);
+      costsSetStatus('bulk-rules-status', data.stored ? '' : 'Not saved yet: the defaults shown are in force.');
+    })
+    .catch(function(err) { costsShowError('bulk-rules-status', err); });
+}
+
+document.getElementById('bulk-rules-save-btn').addEventListener('click', function() {
+  var checked = bulkRulesCheck(readBulkForm());
+  if (checked.error) { costsSetStatus('bulk-rules-status', checked.error, 'error'); return; }
+  var big = checked.rules.cartTiers.filter(function(t) { return t.enabled && t.percent > BULK_CONFIRM_ABOVE_PERCENT; }).map(function(t) { return t.percent + '% off $' + bulkMoney(t.minSubtotal) + '+'; });
+  if (checked.rules.perItem.enabled && checked.rules.perItem.percent > BULK_CONFIRM_ABOVE_PERCENT) big.push(checked.rules.perItem.percent + '% off ' + checked.rules.perItem.minQty + '+ of an item');
+  if (big.length && !confirm('These discounts are above ' + BULK_CONFIRM_ABOVE_PERCENT + '%:\n\n' + big.join('\n') + '\n\nSave them anyway?')) return;
+  var btn = this;
+  btn.disabled = true;
+  costsSetStatus('bulk-rules-status', 'Saving...');
+  costsApi('PUT', '/discounts/bulk-rules', { rules: checked.rules })
+    .then(function(data) {
+      fillBulkForm(data.rules);
+      costsSetStatus('bulk-rules-status', 'Saved. Checkout uses these from the next order.', 'success');
+    })
+    .catch(function(err) { costsShowError('bulk-rules-status', err); })
+    .then(function() { btn.disabled = false; });
+});
 document.getElementById('tab-credit').addEventListener('click', showCreditTab);
 document.getElementById('tab-audit').addEventListener('click', showAuditTab);
 document.getElementById('tab-jobs').addEventListener('click', showJobsTab);
